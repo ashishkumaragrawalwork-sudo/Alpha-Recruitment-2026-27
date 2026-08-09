@@ -1,0 +1,340 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import {
+  LogOut,
+  Loader2,
+  AlertCircle,
+  Search,
+  ArrowUp,
+  ArrowDown,
+  CalendarClock,
+} from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useSession } from '../hooks/useSession'
+import { listCandidates } from '../services/candidates'
+import { DEPARTMENTS, STATUSES } from '../lib/constants'
+import { calculateFinalScore } from '../lib/scoring'
+
+const STAT_DEFS = [
+  { key: 'total', label: 'Total applications' },
+  { key: 'Applied', label: 'Applied' },
+  { key: 'Under Review', label: 'Under review' },
+  { key: 'Shortlisted', label: 'Shortlisted' },
+  { key: 'Interview', label: 'Interview' },
+  { key: 'Selected', label: 'Selected' },
+  { key: 'Waitlisted', label: 'Waitlisted' },
+  { key: 'Rejected', label: 'Rejected' },
+]
+
+const STATUS_STYLES = {
+  Applied: 'bg-neutral-500/15 text-neutral-300',
+  'Under Review': 'bg-amber-400/15 text-amber-300',
+  Shortlisted: 'bg-sky-400/15 text-sky-300',
+  Interview: 'bg-violet-400/15 text-violet-300',
+  Selected: 'bg-emerald-400/15 text-emerald-300',
+  Waitlisted: 'bg-orange-400/15 text-orange-300',
+  Rejected: 'bg-red-400/15 text-red-300',
+}
+
+const inputClass =
+  'rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20'
+
+const statContainerVariants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04 } },
+}
+
+const statItemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+}
+
+function StatusBadge({ status }) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[status] || 'bg-neutral-500/15 text-neutral-300'}`}
+    >
+      {status}
+    </span>
+  )
+}
+
+function SortHeader({ label, field, sort, onSort }) {
+  const active = sort.field === field
+  return (
+    <th
+      className="cursor-pointer select-none px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400 hover:text-neutral-200"
+      onClick={() => onSort(field)}
+    >
+      <span className="inline-flex items-center gap-1">
+        {label}
+        {active &&
+          (sort.direction === 'asc' ? (
+            <ArrowUp className="h-3 w-3" />
+          ) : (
+            <ArrowDown className="h-3 w-3" />
+          ))}
+      </span>
+    </th>
+  )
+}
+
+function Dashboard() {
+  const { session } = useSession()
+  const navigate = useNavigate()
+
+  const [candidates, setCandidates] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [departmentFilter, setDepartmentFilter] = useState('All')
+  const [sort, setSort] = useState({ field: 'created_at', direction: 'desc' })
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    listCandidates()
+      .then((data) => {
+        if (!cancelled) setCandidates(data)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || 'Failed to load candidates.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const stats = useMemo(() => {
+    const counts = { total: candidates.length }
+    for (const s of STATUSES) counts[s] = 0
+    for (const c of candidates) {
+      if (counts[c.status] !== undefined) counts[c.status] += 1
+    }
+    return counts
+  }, [candidates])
+
+  const handleSort = (field) => {
+    setSort((s) =>
+      s.field === field
+        ? { field, direction: s.direction === 'asc' ? 'desc' : 'asc' }
+        : { field, direction: 'asc' }
+    )
+  }
+
+  const visibleCandidates = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    let rows = candidates.filter((c) => {
+      const matchesSearch =
+        !term ||
+        c.full_name.toLowerCase().includes(term) ||
+        c.candidate_id.toLowerCase().includes(term)
+      const matchesStatus = statusFilter === 'All' || c.status === statusFilter
+      const matchesDept =
+        departmentFilter === 'All' ||
+        c.department_pref_1 === departmentFilter ||
+        c.department_pref_2 === departmentFilter
+      return matchesSearch && matchesStatus && matchesDept
+    })
+
+    rows = [...rows].sort((a, b) => {
+      const { field, direction } = sort
+      const dir = direction === 'asc' ? 1 : -1
+      const av = a[field] ?? ''
+      const bv = b[field] ?? ''
+      if (av < bv) return -1 * dir
+      if (av > bv) return 1 * dir
+      return 0
+    })
+
+    return rows
+  }, [candidates, search, statusFilter, departmentFilter, sort])
+
+  return (
+    <main className="min-h-screen bg-neutral-950 px-4 py-8 text-neutral-100 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Admin dashboard</h1>
+            <p className="text-sm text-neutral-400">Signed in as {session?.user?.email}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin/interviews"
+              className="flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-100 transition hover:border-neutral-500"
+            >
+              <CalendarClock className="h-4 w-4" />
+              Interviews
+            </Link>
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-100 transition hover:border-neutral-500"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-6 flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex items-center justify-center py-24">
+            <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+          </div>
+        ) : (
+          <>
+            <motion.div
+              variants={statContainerVariants}
+              initial="hidden"
+              animate="show"
+              className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
+            >
+              {STAT_DEFS.map((s) => (
+                <motion.div
+                  key={s.key}
+                  variants={statItemVariants}
+                  className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-4 backdrop-blur-sm transition hover:border-neutral-700"
+                >
+                  <p className="text-2xl font-semibold tracking-tight">{stats[s.key] ?? 0}</p>
+                  <p className="mt-1 text-xs text-neutral-400">{s.label}</p>
+                </motion.div>
+              ))}
+            </motion.div>
+
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+                <input
+                  className={`${inputClass} w-56 pl-9`}
+                  placeholder="Search name or candidate ID"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <select
+                className={inputClass}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="All">All statuses</option>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <select
+                className={inputClass}
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+              >
+                <option value="All">All departments</option>
+                {DEPARTMENTS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-neutral-500">
+                {visibleCandidates.length} of {candidates.length}
+              </span>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.15 }}
+              className="overflow-x-auto rounded-2xl border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm"
+            >
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-800 bg-neutral-900/60">
+                    <SortHeader
+                      label="Candidate ID"
+                      field="candidate_id"
+                      sort={sort}
+                      onSort={handleSort}
+                    />
+                    <SortHeader label="Name" field="full_name" sort={sort} onSort={handleSort} />
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      Department preference
+                    </th>
+                    <SortHeader
+                      label="Application date"
+                      field="created_at"
+                      sort={sort}
+                      onSort={handleSort}
+                    />
+                    <SortHeader label="Status" field="status" sort={sort} onSort={handleSort} />
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      AI score
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      Interview score
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      Final score
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleCandidates.map((c) => (
+                    <tr
+                      key={c.id}
+                      onClick={() => navigate(`/admin/candidates/${c.id}`)}
+                      className="cursor-pointer border-b border-neutral-800/60 transition-colors last:border-0 hover:bg-neutral-900/60"
+                    >
+                      <td className="px-4 py-3 font-mono text-emerald-400">{c.candidate_id}</td>
+                      <td className="px-4 py-3">{c.full_name}</td>
+                      <td className="px-4 py-3 text-neutral-300">
+                        {[c.department_pref_1, c.department_pref_2].filter(Boolean).join(', ')}
+                      </td>
+                      <td className="px-4 py-3 text-neutral-300">
+                        {new Date(c.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={c.status} />
+                      </td>
+                      <td className="px-4 py-3 text-neutral-500">Pending</td>
+                      <td className="px-4 py-3 text-neutral-300">{c.interview_score ?? 'Pending'}</td>
+                      <td className="px-4 py-3 text-neutral-500">
+                        {calculateFinalScore({
+                          applicationScore: null,
+                          aiScore: null,
+                          interviewScore: c.interview_score,
+                        }) ?? 'Pending'}
+                      </td>
+                    </tr>
+                  ))}
+                  {visibleCandidates.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-10 text-center text-neutral-500">
+                        No candidates match these filters.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </motion.div>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
+
+export default Dashboard
