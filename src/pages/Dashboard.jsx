@@ -15,7 +15,10 @@ import { DEPARTMENTS, STATUSES } from '../lib/constants'
 import { calculateFinalScore, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 
 function finalScoreOf(c) {
-  return calculateFinalScore({ applicationScore: null, interviewScore: c.interview_score })
+  return calculateFinalScore({
+    applicationScore: c.screening_score ?? null,
+    interviewScore: c.interview_score,
+  })
 }
 
 function formatSlot(slot) {
@@ -312,7 +315,9 @@ function Dashboard() {
                       <td className="px-4 py-3">
                         <StatusBadge status={c.status} />
                       </td>
-                      <td className="px-4 py-3 text-neutral-500">—</td>
+                      <td className="px-4 py-3 text-neutral-300">
+                        {c.screening_score != null ? `${c.screening_score} / 100` : '—'}
+                      </td>
                       <td className="px-4 py-3 text-neutral-300">
                         {c.interview_score != null
                           ? `${c.interview_score} / ${INTERVIEW_SCORE_MAX}`

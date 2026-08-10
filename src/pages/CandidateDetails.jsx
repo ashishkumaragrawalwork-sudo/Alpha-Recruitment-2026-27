@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, AlertCircle, Check, CalendarClock } from 'lucide-react'
-import { getCandidate, updateCandidateStatus } from '../services/candidates'
+import { getCandidate, updateCandidateStatus, updateScreeningScore } from '../services/candidates'
 import { STATUSES, UNIVERSAL_QUESTIONS, DEPARTMENT_QUESTIONS } from '../lib/constants'
 import { calculateFinalScore, INTERVIEW_CRITERIA, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 
@@ -47,6 +47,16 @@ function CandidateDetails() {
   const [statusError, setStatusError] = useState(null)
   const [justSaved, setJustSaved] = useState(false)
 
+  const [screeningScoreInput, setScreeningScoreInput] = useState('')
+  const [screeningScoreSaving, setScreeningScoreSaving] = useState(false)
+  const [screeningScoreError, setScreeningScoreError] = useState(null)
+  const [screeningScoreSaved, setScreeningScoreSaved] = useState(false)
+
+  useEffect(() => {
+    if (candidate) setScreeningScoreInput(candidate.screening_score ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidate?.id])
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -83,6 +93,27 @@ function CandidateDetails() {
       setStatusError(err.message || 'Failed to update status.')
     } finally {
       setStatusSaving(false)
+    }
+  }
+
+  const handleSaveScreeningScore = async () => {
+    const value = screeningScoreInput === '' ? null : Number(screeningScoreInput)
+    if (value !== null && (Number.isNaN(value) || value < 0 || value > 100)) {
+      setScreeningScoreError('Score must be between 0 and 100.')
+      return
+    }
+    setScreeningScoreSaving(true)
+    setScreeningScoreError(null)
+    setScreeningScoreSaved(false)
+    try {
+      const updated = await updateScreeningScore(id, value)
+      setCandidate((prev) => ({ ...prev, ...updated }))
+      setScreeningScoreSaved(true)
+      setTimeout(() => setScreeningScoreSaved(false), 2000)
+    } catch (err) {
+      setScreeningScoreError(err.message || 'Failed to save score.')
+    } finally {
+      setScreeningScoreSaving(false)
     }
   }
 
@@ -227,7 +258,33 @@ function CandidateDetails() {
 
             <div className="animate-fade-slide-up" style={{ animationDelay: '300ms' }}>
               <Section title="Scoring">
-                <Row label="Application/Screening score (20%)" value={undefined} />
+                <div className="flex flex-col gap-1.5 border-b border-neutral-800/60 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                  <span className="text-sm text-neutral-400">Application/Screening score (20%)</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="—"
+                      className="w-20 rounded-lg border border-neutral-800 bg-neutral-900/60 px-2.5 py-1.5 text-right text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20"
+                      value={screeningScoreInput}
+                      disabled={screeningScoreSaving}
+                      onChange={(e) => setScreeningScoreInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveScreeningScore}
+                      disabled={screeningScoreSaving}
+                      className="rounded-full border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-100 transition hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {screeningScoreSaving ? 'Saving...' : 'Save'}
+                    </button>
+                    {screeningScoreSaved && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
+                  </div>
+                </div>
+                {screeningScoreError && (
+                  <p className="text-xs text-red-400">{screeningScoreError}</p>
+                )}
                 {INTERVIEW_CRITERIA.map(({ key, label }) => (
                   <Row
                     key={key}
@@ -247,7 +304,7 @@ function CandidateDetails() {
                   label="Final score"
                   value={(() => {
                     const final = calculateFinalScore({
-                      applicationScore: null,
+                      applicationScore: candidate.screening_score ?? null,
                       interviewScore: candidate.interview?.score ?? null,
                     })
                     return final != null ? `${Math.round(final)}%` : undefined
