@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Loader2, AlertCircle, Search, CalendarClock, MapPin, Link as LinkIcon } from 'lucide-react'
 import { getApplicationStatus } from '../services/status'
 
@@ -106,14 +105,8 @@ function Status() {
           </div>
         )}
 
-        <AnimatePresence>
-          {result && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className="mt-4 space-y-4"
-            >
+        {result && (
+          <div className="animate-fade-slide-up mt-4 space-y-4">
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 backdrop-blur-sm">
                 <p className="font-mono text-sm text-emerald-400">{result.candidate_id}</p>
                 <h2 className="mt-1 text-lg font-semibold tracking-tight">{result.full_name}</h2>
@@ -165,9 +158,8 @@ function Status() {
                   </div>
                 </div>
               )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
       </div>
     </main>
   )

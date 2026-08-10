@@ -1,5 +1,4 @@
 import { useLocation, Link, Navigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { CheckCircle2, MessageCircle } from 'lucide-react'
 
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/DGD7JLVnwT6CxI3XKo7zLP'
@@ -14,12 +13,7 @@ function ApplicationSuccess() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-neutral-950 px-4 text-center text-neutral-100">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
-        className="flex flex-col items-center gap-4"
-      >
+      <div className="animate-fade-scale-in flex flex-col items-center gap-4">
         <CheckCircle2 className="h-14 w-14 text-emerald-400" />
         <h1 className="text-2xl font-semibold tracking-tight">Application submitted</h1>
         <p className="max-w-sm text-neutral-400">
@@ -49,7 +43,7 @@ function ApplicationSuccess() {
         <Link to="/status" className="text-sm text-neutral-400 transition hover:text-neutral-100">
           Check your status anytime
         </Link>
-      </motion.div>
+      </div>
     </main>
   )
 }

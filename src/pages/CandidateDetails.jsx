@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { ArrowLeft, Loader2, AlertCircle, Check, CalendarClock } from 'lucide-react'
 import { getCandidate, updateCandidateStatus } from '../services/candidates'
 import { STATUSES, UNIVERSAL_QUESTIONS, DEPARTMENT_QUESTIONS } from '../lib/constants'
@@ -25,16 +24,6 @@ function Section({ title, children }) {
       <div className="space-y-3">{children}</div>
     </div>
   )
-}
-
-const sectionVariants = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
-}
-
-const sectionContainerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.06 } },
 }
 
 function Row({ label, value }) {
@@ -117,16 +106,8 @@ function CandidateDetails() {
             <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
           </div>
         ) : candidate ? (
-          <motion.div
-            variants={sectionContainerVariants}
-            initial="hidden"
-            animate="show"
-            className="space-y-6"
-          >
-            <motion.div
-              variants={sectionVariants}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6 backdrop-blur-sm"
-            >
+          <div className="space-y-6">
+            <div className="animate-fade-slide-up flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6 backdrop-blur-sm">
               <div>
                 <p className="font-mono text-sm text-emerald-400">{candidate.candidate_id}</p>
                 <h1 className="mt-1 text-xl font-semibold tracking-tight">
@@ -160,7 +141,7 @@ function CandidateDetails() {
                   {justSaved && <Check className="h-4 w-4 text-emerald-400" />}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {statusError && (
               <div className="flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">
@@ -169,7 +150,7 @@ function CandidateDetails() {
               </div>
             )}
 
-            <motion.div variants={sectionVariants}>
+            <div className="animate-fade-slide-up" style={{ animationDelay: '60ms' }}>
               <Section title="Personal details">
                 <Row label="Email" value={candidate.email} />
                 <Row label="Phone" value={candidate.phone} />
@@ -177,9 +158,9 @@ function CandidateDetails() {
                 <Row label="Year" value={candidate.year} />
                 <Row label="LinkedIn" value={candidate.linkedin} />
               </Section>
-            </motion.div>
+            </div>
 
-            <motion.div variants={sectionVariants}>
+            <div className="animate-fade-slide-up" style={{ animationDelay: '120ms' }}>
               <Section title="Departments & skills">
                 <Row
                   label="Departments"
@@ -189,9 +170,9 @@ function CandidateDetails() {
                 />
                 <Row label="Skills" value={candidate.skills} />
               </Section>
-            </motion.div>
+            </div>
 
-            <motion.div variants={sectionVariants}>
+            <div className="animate-fade-slide-up" style={{ animationDelay: '180ms' }}>
               <Section title="Screening questions">
                 {[
                   { label: UNIVERSAL_QUESTIONS.whyJoin, value: candidate.screening_answer_2 },
@@ -207,9 +188,9 @@ function CandidateDetails() {
                     <Row key={q.label} label={q.label} value={q.value} />
                   ))}
               </Section>
-            </motion.div>
+            </div>
 
-            <motion.div variants={sectionVariants}>
+            <div className="animate-fade-slide-up" style={{ animationDelay: '240ms' }}>
               <Section title="Interview">
                 <Row
                   label="Date"
@@ -230,9 +211,9 @@ function CandidateDetails() {
                   Manage interview
                 </Link>
               </Section>
-            </motion.div>
+            </div>
 
-            <motion.div variants={sectionVariants}>
+            <div className="animate-fade-slide-up" style={{ animationDelay: '300ms' }}>
               <Section title="Scoring">
                 <Row label="Application score (20%)" value="Pending" />
                 <Row label="AI screening score (30%)" value="Pending" />
@@ -251,8 +232,8 @@ function CandidateDetails() {
                   }
                 />
               </Section>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         ) : null}
       </div>
     </main>

@@ -1,8 +1,11 @@
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 
-function ProtectedRoute({ children }) {
+// Layout route for the whole /admin section: checks the session once per
+// admin visit (not once per admin page) and hands it down to nested routes
+// via Outlet context, so pages don't need their own useSession() call.
+function ProtectedRoute() {
   const { session, loading } = useSession()
   const location = useLocation()
 
@@ -18,7 +21,7 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/admin/login" state={{ from: location }} replace />
   }
 
-  return children
+  return <Outlet context={{ session }} />
 }
 
 export default ProtectedRoute

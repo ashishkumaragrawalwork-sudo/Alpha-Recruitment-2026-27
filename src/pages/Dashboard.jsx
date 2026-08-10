@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import {
   LogOut,
   Loader2,
@@ -11,7 +10,6 @@ import {
   CalendarClock,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useSession } from '../hooks/useSession'
 import { listCandidates } from '../services/candidates'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
 import { calculateFinalScore } from '../lib/scoring'
@@ -39,16 +37,6 @@ const STATUS_STYLES = {
 
 const inputClass =
   'rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20'
-
-const statContainerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.04 } },
-}
-
-const statItemVariants = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
-}
 
 function StatusBadge({ status }) {
   return (
@@ -81,7 +69,7 @@ function SortHeader({ label, field, sort, onSort }) {
 }
 
 function Dashboard() {
-  const { session } = useSession()
+  const { session } = useOutletContext()
   const navigate = useNavigate()
 
   const [candidates, setCandidates] = useState([])
@@ -197,23 +185,18 @@ function Dashboard() {
           </div>
         ) : (
           <>
-            <motion.div
-              variants={statContainerVariants}
-              initial="hidden"
-              animate="show"
-              className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
-            >
-              {STAT_DEFS.map((s) => (
-                <motion.div
+            <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {STAT_DEFS.map((s, i) => (
+                <div
                   key={s.key}
-                  variants={statItemVariants}
-                  className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-4 backdrop-blur-sm transition hover:border-neutral-700"
+                  style={{ animationDelay: `${i * 40}ms` }}
+                  className="animate-fade-slide-up rounded-2xl border border-neutral-800 bg-neutral-900/40 p-4 backdrop-blur-sm transition hover:border-neutral-700"
                 >
                   <p className="text-2xl font-semibold tracking-tight">{stats[s.key] ?? 0}</p>
                   <p className="mt-1 text-xs text-neutral-400">{s.label}</p>
-                </motion.div>
+                </div>
               ))}
-            </motion.div>
+            </div>
 
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="relative">
@@ -254,11 +237,9 @@ function Dashboard() {
               </span>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.15 }}
-              className="overflow-x-auto rounded-2xl border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm"
+            <div
+              style={{ animationDelay: '150ms' }}
+              className="animate-fade-slide-up overflow-x-auto rounded-2xl border border-neutral-800 bg-neutral-900/20 backdrop-blur-sm"
             >
               <table className="w-full border-collapse text-sm">
                 <thead>
@@ -329,7 +310,7 @@ function Dashboard() {
                   )}
                 </tbody>
               </table>
-            </motion.div>
+            </div>
           </>
         )}
       </div>

@@ -29,30 +29,11 @@ function App() {
         <Route path="/application-success" element={<ApplicationSuccess />} />
         <Route path="/status" element={<Status />} />
         <Route path="/admin/login" element={<AdminLogin />} />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/candidates/:id"
-          element={
-            <ProtectedRoute>
-              <CandidateDetails />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/interviews"
-          element={
-            <ProtectedRoute>
-              <Interviews />
-            </ProtectedRoute>
-          }
-        />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/admin" element={<Dashboard />} />
+          <Route path="/admin/candidates/:id" element={<CandidateDetails />} />
+          <Route path="/admin/interviews" element={<Interviews />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>

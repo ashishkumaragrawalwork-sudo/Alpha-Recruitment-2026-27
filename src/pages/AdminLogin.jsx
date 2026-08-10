@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { Loader2, AlertCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../hooks/useSession'
@@ -48,12 +47,9 @@ function AdminLogin() {
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4 text-neutral-100">
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
 
-      <motion.form
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
+      <form
         onSubmit={handleSubmit}
-        className="relative w-full max-w-sm rounded-2xl border border-neutral-800 bg-neutral-900/40 p-8 backdrop-blur-md"
+        className="animate-fade-slide-up relative w-full max-w-sm rounded-2xl border border-neutral-800 bg-neutral-900/40 p-8 backdrop-blur-md"
       >
         <h1 className="mb-1 text-xl font-semibold tracking-tight">Admin sign in</h1>
         <p className="mb-6 text-sm text-neutral-400">ALPHA Recruitment 2026</p>
@@ -97,7 +93,7 @@ function AdminLogin() {
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {submitting ? 'Signing in...' : 'Sign in'}
         </button>
-      </motion.form>
+      </form>
     </main>
   )
 }
