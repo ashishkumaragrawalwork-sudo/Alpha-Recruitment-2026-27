@@ -1,14 +1,13 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
 import Home from './pages/Home'
-import Apply from './pages/Apply'
-import ApplicationSuccess from './pages/ApplicationSuccess'
-import Status from './pages/Status'
-import AdminLogin from './pages/AdminLogin'
 import NotFound from './pages/NotFound'
-import ProtectedRoute from './components/ProtectedRoute'
 
+const Apply = lazy(() => import('./pages/Apply'))
+const ApplicationSuccess = lazy(() => import('./pages/ApplicationSuccess'))
+const Status = lazy(() => import('./pages/Status'))
+const AdminLogin = lazy(() => import('./pages/AdminLogin'))
+const ProtectedRoute = lazy(() => import('./components/ProtectedRoute'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const CandidateDetails = lazy(() => import('./pages/CandidateDetails'))
 const Interviews = lazy(() => import('./pages/Interviews'))
@@ -16,7 +15,7 @@ const Interviews = lazy(() => import('./pages/Interviews'))
 function RouteFallback() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-neutral-950">
-      <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-400/30 border-t-emerald-400" />
     </main>
   )
 }
