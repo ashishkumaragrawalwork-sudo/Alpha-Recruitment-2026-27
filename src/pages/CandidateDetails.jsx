@@ -3,12 +3,15 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, AlertCircle, Check, CalendarClock } from 'lucide-react'
 import { getCandidate, updateCandidateStatus, updateScreeningScore } from '../services/candidates'
 import { STATUSES, UNIVERSAL_QUESTIONS, DEPARTMENT_QUESTIONS } from '../lib/constants'
-import { calculateFinalScore, INTERVIEW_CRITERIA, INTERVIEW_SCORE_MAX } from '../lib/scoring'
+import {
+  calculateFinalScore,
+  INTERVIEW_CRITERIA,
+  INTERVIEW_SCORE_MAX,
+  SCREENING_SCORE_MAX,
+} from '../lib/scoring'
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
-  'Under Review': 'bg-amber-400/15 text-amber-300',
-  Shortlisted: 'bg-sky-400/15 text-sky-300',
   Interview: 'bg-violet-400/15 text-violet-300',
   Selected: 'bg-emerald-400/15 text-emerald-300',
   Waitlisted: 'bg-orange-400/15 text-orange-300',
@@ -98,8 +101,8 @@ function CandidateDetails() {
 
   const handleSaveScreeningScore = async () => {
     const value = screeningScoreInput === '' ? null : Number(screeningScoreInput)
-    if (value !== null && (Number.isNaN(value) || value < 0 || value > 100)) {
-      setScreeningScoreError('Score must be between 0 and 100.')
+    if (value !== null && (Number.isNaN(value) || value < 0 || value > SCREENING_SCORE_MAX)) {
+      setScreeningScoreError(`Score must be between 0 and ${SCREENING_SCORE_MAX}.`)
       return
     }
     setScreeningScoreSaving(true)
@@ -259,12 +262,14 @@ function CandidateDetails() {
             <div className="animate-fade-slide-up" style={{ animationDelay: '300ms' }}>
               <Section title="Scoring">
                 <div className="flex flex-col gap-1.5 border-b border-neutral-800/60 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                  <span className="text-sm text-neutral-400">Application/Screening score (20%)</span>
+                  <span className="text-sm text-neutral-400">
+                    Application/Screening score (/{SCREENING_SCORE_MAX})
+                  </span>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
                       min="0"
-                      max="100"
+                      max={SCREENING_SCORE_MAX}
                       placeholder="—"
                       className="w-20 rounded-lg border border-neutral-800 bg-neutral-900/60 px-2.5 py-1.5 text-right text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20"
                       value={screeningScoreInput}

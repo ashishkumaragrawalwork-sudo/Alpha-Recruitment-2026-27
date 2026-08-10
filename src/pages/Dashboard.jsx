@@ -12,7 +12,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { listCandidates } from '../services/candidates'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
-import { calculateFinalScore, INTERVIEW_SCORE_MAX } from '../lib/scoring'
+import { calculateFinalScore, INTERVIEW_SCORE_MAX, SCREENING_SCORE_MAX } from '../lib/scoring'
 
 function finalScoreOf(c) {
   return calculateFinalScore({
@@ -33,8 +33,6 @@ function formatSlot(slot) {
 const STAT_DEFS = [
   { key: 'total', label: 'Total applications' },
   { key: 'Applied', label: 'Applied' },
-  { key: 'Under Review', label: 'Under review' },
-  { key: 'Shortlisted', label: 'Shortlisted' },
   { key: 'Interview', label: 'Interview' },
   { key: 'Selected', label: 'Selected' },
   { key: 'Waitlisted', label: 'Waitlisted' },
@@ -43,8 +41,6 @@ const STAT_DEFS = [
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
-  'Under Review': 'bg-amber-400/15 text-amber-300',
-  Shortlisted: 'bg-sky-400/15 text-sky-300',
   Interview: 'bg-violet-400/15 text-violet-300',
   Selected: 'bg-emerald-400/15 text-emerald-300',
   Waitlisted: 'bg-orange-400/15 text-orange-300',
@@ -316,7 +312,9 @@ function Dashboard() {
                         <StatusBadge status={c.status} />
                       </td>
                       <td className="px-4 py-3 text-neutral-300">
-                        {c.screening_score != null ? `${c.screening_score} / 100` : '—'}
+                        {c.screening_score != null
+                          ? `${c.screening_score} / ${SCREENING_SCORE_MAX}`
+                          : '—'}
                       </td>
                       <td className="px-4 py-3 text-neutral-300">
                         {c.interview_score != null

@@ -1,10 +1,11 @@
-export const SCORE_WEIGHTS = {
-  application: 0.2,
-  interview: 0.8,
-}
+// Application/screening score is entered directly on its own 0-20 scale
+// (already its full weight — added as-is, not multiplied by a fraction).
+export const SCREENING_SCORE_MAX = 20
 
-// Manual interview score is a sum of six 0-10 criteria (see INTERVIEW_CRITERIA).
+// Manual interview score is a sum of six 0-10 criteria (see INTERVIEW_CRITERIA),
+// normalized from /60 to an 80-point contribution.
 export const INTERVIEW_SCORE_MAX = 60
+const INTERVIEW_CONTRIBUTION_MAX = 100 - SCREENING_SCORE_MAX
 
 // `key` matches the interviews table column; `field` is the camelCase form
 // field name used by the interview-scoring form and saveInterview().
@@ -18,18 +19,17 @@ export const INTERVIEW_CRITERIA = [
 ]
 
 /**
- * Final score on a 0-100 scale (application/screening 20% + interview 80%,
- * with the /60 interview total normalized to /100 first). Falls back to the
- * interview score alone when there's no application/screening score yet —
- * never fabricates a value from a missing input.
+ * Final score on a 0-100 scale: application/screening score (0-20, added
+ * directly) + interview score (/60, normalized to an 80-point contribution).
+ * Falls back to the interview score alone, scaled to /100, when there's no
+ * application/screening score yet — never fabricates a value from a missing
+ * input.
  */
 export function calculateFinalScore({ applicationScore, interviewScore }) {
   if (interviewScore == null) return null
 
-  const interviewPercent = (interviewScore / INTERVIEW_SCORE_MAX) * 100
-  if (applicationScore == null) return interviewPercent
+  const interviewContribution = (interviewScore / INTERVIEW_SCORE_MAX) * INTERVIEW_CONTRIBUTION_MAX
+  if (applicationScore == null) return (interviewScore / INTERVIEW_SCORE_MAX) * 100
 
-  return (
-    applicationScore * SCORE_WEIGHTS.application + interviewPercent * SCORE_WEIGHTS.interview
-  )
+  return applicationScore + interviewContribution
 }

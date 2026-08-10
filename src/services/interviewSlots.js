@@ -141,7 +141,7 @@ export async function listAllSlots() {
 // Statuses considered "eligible for interview" by default. Rejected and
 // Waitlisted are deliberately excluded — the admin can still tick them by
 // hand, but they never get auto-selected.
-export const DEFAULT_ELIGIBLE_STATUSES = ['Shortlisted', 'Interview']
+export const DEFAULT_ELIGIBLE_STATUSES = ['Interview']
 
 /**
  * Lists candidates who don't yet have an interview slot assigned to them

@@ -5,8 +5,6 @@ import { getApplicationStatus } from '../services/status'
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
-  'Under Review': 'bg-amber-400/15 text-amber-300',
-  Shortlisted: 'bg-sky-400/15 text-sky-300',
   Interview: 'bg-violet-400/15 text-violet-300',
   Selected: 'bg-emerald-400/15 text-emerald-300',
   Waitlisted: 'bg-orange-400/15 text-orange-300',

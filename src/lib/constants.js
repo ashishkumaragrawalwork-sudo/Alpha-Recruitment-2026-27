@@ -20,12 +20,4 @@ export const DEPARTMENT_QUESTIONS = {
     "If you were responsible for improving ALPHA's Instagram presence, what would you change in the first 30 days and why?",
 }
 
-export const STATUSES = [
-  'Applied',
-  'Under Review',
-  'Shortlisted',
-  'Interview',
-  'Selected',
-  'Waitlisted',
-  'Rejected',
-]
+export const STATUSES = ['Applied', 'Interview', 'Selected', 'Waitlisted', 'Rejected']
