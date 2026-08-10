@@ -73,7 +73,10 @@ function CandidateDetails() {
     setJustSaved(false)
     try {
       const updated = await updateCandidateStatus(id, newStatus)
-      setCandidate(updated)
+      // updateCandidateStatus only returns applications columns (no joined
+      // interviews embed) — merge instead of replacing so candidate.interview
+      // (the assigned interview slot) isn't wiped from local state.
+      setCandidate((prev) => ({ ...prev, ...updated }))
       setJustSaved(true)
       setTimeout(() => setJustSaved(false), 2000)
     } catch (err) {
