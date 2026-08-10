@@ -134,9 +134,10 @@ Create a candidate table showing:
 •	Department preference
 •	Application date
 •	Status
-•	AI score
+•	Application/Screening score (if applicable)
 •	Interview score
 •	Final score
+•	Interview slot
 Add:
 •	Search
 •	Status filtering
@@ -168,12 +169,17 @@ Allow authorized users to:
 •	Select recommendation
 Store interview evaluations in Supabase.
 STAGE 7 — FINAL SCORE
+No AI scoring — interview evaluation is fully manual.
+Interview score = sum of six interviewer-entered criteria (Communication,
+Analytical Thinking, Creativity, Department Knowledge, Problem Solving,
+Motivation), each 0-10, total out of 60. Computed automatically by the
+database, never by a model.
 Use:
-Application score = 20%
-AI screening = 30%
-Interview = 50%
+Application/Screening score = 20%
+Interview score = 80% (normalized from /60 to /100)
 Do NOT invent an application score.
-If the application score does not currently exist, clearly mark it as pending/configurable.
+If the application score does not currently exist, clearly mark it as pending/configurable —
+final score falls back to the interview score alone in that case.
 Do not automatically make a final recruitment decision.
 STAGE 8 — DESIGN
 The interface should look like a premium fintech/recruitment platform.
