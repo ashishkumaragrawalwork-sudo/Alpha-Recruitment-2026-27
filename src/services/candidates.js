@@ -8,31 +8,41 @@ export async function listCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, department_pref_1, department_pref_2, status, created_at, interviews(score)'
+      'id, candidate_id, full_name, department_pref_1, department_pref_2, status, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
     )
     .order('created_at', { ascending: false })
 
   if (error) throw error
   // interviews.application_id is unique, so PostgREST embeds it as a to-one
-  // object rather than an array.
-  return data.map((c) => ({ ...c, interview_score: c.interviews?.score ?? null }))
+  // object rather than an array. interview_slots.application_id has no
+  // unique constraint, so it's embedded as an array — a candidate is only
+  // ever assigned to one slot in practice, so we take the first.
+  return data.map((c) => ({
+    ...c,
+    interview_score: c.interviews?.score ?? null,
+    slot: c.interview_slots?.[0] ?? null,
+  }))
 }
 
 /**
  * Fetches the complete application record for a single candidate,
- * including their interview record (if any).
+ * including their interview record (if any) and assigned slot (if any).
  */
 export async function getCandidate(id) {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      '*, interviews(id, interview_date, interview_time, interviewer, score, comments, recommendation)'
+      '*, interviews(id, interview_date, interview_time, interviewer, score, communication_score, analytical_thinking_score, creativity_score, department_knowledge_score, problem_solving_score, motivation_score, comments, recommendation), interview_slots(id, interview_date, slot_time, panel, venue, meeting_link)'
     )
     .eq('id', id)
     .single()
 
   if (error) throw error
-  return { ...data, interview: data.interviews || null }
+  return {
+    ...data,
+    interview: data.interviews || null,
+    slot: data.interview_slots?.[0] ?? null,
+  }
 }
 
 /**

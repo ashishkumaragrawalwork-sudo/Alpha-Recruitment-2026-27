@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, AlertCircle, Check, CalendarClock } from 'lucide-react'
 import { getCandidate, updateCandidateStatus } from '../services/candidates'
 import { STATUSES, UNIVERSAL_QUESTIONS, DEPARTMENT_QUESTIONS } from '../lib/constants'
-import { calculateFinalScore } from '../lib/scoring'
+import { calculateFinalScore, INTERVIEW_CRITERIA, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
@@ -196,6 +196,15 @@ function CandidateDetails() {
             <div className="animate-fade-slide-up" style={{ animationDelay: '240ms' }}>
               <Section title="Interview">
                 <Row
+                  label="Assigned slot"
+                  value={
+                    candidate.slot
+                      ? `${new Date(candidate.slot.interview_date).toLocaleDateString()} · ${candidate.slot.slot_time?.slice(0, 5)} · ${candidate.slot.panel}`
+                      : undefined
+                  }
+                />
+                {candidate.slot?.venue && <Row label="Venue" value={candidate.slot.venue} />}
+                <Row
                   label="Date"
                   value={
                     candidate.interview?.interview_date &&
@@ -218,21 +227,31 @@ function CandidateDetails() {
 
             <div className="animate-fade-slide-up" style={{ animationDelay: '300ms' }}>
               <Section title="Scoring">
-                <Row label="Application score (20%)" value="Pending" />
-                <Row label="AI screening score (30%)" value="Pending" />
+                <Row label="Application/Screening score (20%)" value={undefined} />
+                {INTERVIEW_CRITERIA.map(({ key, label }) => (
+                  <Row
+                    key={key}
+                    label={label}
+                    value={candidate.interview?.[key] != null ? `${candidate.interview[key]} / 10` : undefined}
+                  />
+                ))}
                 <Row
-                  label="Interview score (50%)"
-                  value={candidate.interview?.score ?? 'Pending'}
+                  label={`Interview score (/${INTERVIEW_SCORE_MAX})`}
+                  value={
+                    candidate.interview?.score != null
+                      ? `${candidate.interview.score} / ${INTERVIEW_SCORE_MAX}`
+                      : undefined
+                  }
                 />
                 <Row
                   label="Final score"
-                  value={
-                    calculateFinalScore({
+                  value={(() => {
+                    const final = calculateFinalScore({
                       applicationScore: null,
-                      aiScore: null,
                       interviewScore: candidate.interview?.score ?? null,
-                    }) ?? 'Pending — needs application & AI screening scores'
-                  }
+                    })
+                    return final != null ? `${Math.round(final)}%` : undefined
+                  })()}
                 />
               </Section>
             </div>

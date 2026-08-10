@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { listInterviewCandidates, saveInterview } from '../services/interviews'
 import { downloadCSV, downloadExcel } from '../lib/exportFile'
+import { INTERVIEW_CRITERIA, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 import {
   generateSlots,
   listSlotsForDate,
@@ -43,26 +44,39 @@ const inputClass =
   'rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20'
 
 function emptyForm() {
-  return {
+  const form = {
     interviewDate: '',
     interviewTime: '',
     interviewer: '',
-    score: '',
     comments: '',
     recommendation: '',
   }
+  for (const { field } of INTERVIEW_CRITERIA) form[field] = ''
+  return form
 }
 
 function formFromInterview(interview) {
   if (!interview) return emptyForm()
-  return {
+  const form = {
     interviewDate: interview.interview_date || '',
     interviewTime: interview.interview_time?.slice(0, 5) || '',
     interviewer: interview.interviewer || '',
-    score: interview.score ?? '',
     comments: interview.comments || '',
     recommendation: interview.recommendation || '',
   }
+  for (const { key, field } of INTERVIEW_CRITERIA) form[field] = interview[key] ?? ''
+  return form
+}
+
+// Live total from whatever's currently filled in the form (not yet saved).
+// Mirrors the database's generated `score` column: null until all six are set.
+function computeFormTotal(form) {
+  let total = 0
+  for (const { field } of INTERVIEW_CRITERIA) {
+    if (form[field] === '') return null
+    total += Number(form[field])
+  }
+  return total
 }
 
 function InterviewCard({ candidate, defaultOpen, onSaved }) {
@@ -71,6 +85,8 @@ function InterviewCard({ candidate, defaultOpen, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
+
+  const formTotal = computeFormTotal(form)
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }))
 
@@ -106,6 +122,11 @@ function InterviewCard({ candidate, defaultOpen, onSaved }) {
         </div>
         <div className="flex items-center gap-4 text-sm text-neutral-400">
           <span>{candidate.status}</span>
+          {candidate.interview?.score != null && (
+            <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs text-emerald-300">
+              {candidate.interview.score} / {INTERVIEW_SCORE_MAX}
+            </span>
+          )}
           {candidate.interview?.recommendation && (
             <span className="rounded-full bg-neutral-800 px-2.5 py-1 text-xs text-neutral-200">
               {candidate.interview.recommendation}
@@ -163,38 +184,50 @@ function InterviewCard({ candidate, defaultOpen, onSaved }) {
             </label>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-neutral-400">
-                Interview score (0-100)
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-medium text-neutral-400">
+                Interview scoring (0-10 each)
               </span>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                className={`${inputClass} w-full`}
-                value={form.score}
-                onChange={(e) => update('score', e.target.value)}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-neutral-400">
-                Recommendation
+              <span className="text-xs font-medium text-neutral-300">
+                Total: {formTotal ?? '—'} / {INTERVIEW_SCORE_MAX}
               </span>
-              <select
-                className={`${inputClass} w-full`}
-                value={form.recommendation}
-                onChange={(e) => update('recommendation', e.target.value)}
-              >
-                <option value="">Select recommendation</option>
-                {RECOMMENDATIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </label>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {INTERVIEW_CRITERIA.map(({ field, label }) => (
+                <label key={field} className="block">
+                  <span className="mb-1.5 block text-xs text-neutral-400">{label}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="1"
+                    className={`${inputClass} w-full`}
+                    value={form[field]}
+                    onChange={(e) => update(field, e.target.value)}
+                  />
+                </label>
+              ))}
+            </div>
           </div>
+
+          <label className="mt-4 block">
+            <span className="mb-1.5 block text-xs font-medium text-neutral-400">
+              Recommendation
+            </span>
+            <select
+              className={`${inputClass} w-full sm:w-64`}
+              value={form.recommendation}
+              onChange={(e) => update('recommendation', e.target.value)}
+            >
+              <option value="">Select recommendation</option>
+              {RECOMMENDATIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <label className="mt-4 block">
             <span className="mb-1.5 block text-xs font-medium text-neutral-400">Comments</span>

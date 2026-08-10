@@ -12,7 +12,20 @@ import {
 import { supabase } from '../lib/supabase'
 import { listCandidates } from '../services/candidates'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
-import { calculateFinalScore } from '../lib/scoring'
+import { calculateFinalScore, INTERVIEW_SCORE_MAX } from '../lib/scoring'
+
+function finalScoreOf(c) {
+  return calculateFinalScore({ applicationScore: null, interviewScore: c.interview_score })
+}
+
+function formatSlot(slot) {
+  if (!slot) return null
+  const date = new Date(slot.interview_date).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  })
+  return `${date} · ${slot.slot_time?.slice(0, 5)} · ${slot.panel}`
+}
 
 const STAT_DEFS = [
   { key: 'total', label: 'Total applications' },
@@ -135,8 +148,8 @@ function Dashboard() {
     rows = [...rows].sort((a, b) => {
       const { field, direction } = sort
       const dir = direction === 'asc' ? 1 : -1
-      const av = a[field] ?? ''
-      const bv = b[field] ?? ''
+      const av = field === 'final_score' ? (finalScoreOf(a) ?? -1) : (a[field] ?? '')
+      const bv = field === 'final_score' ? (finalScoreOf(b) ?? -1) : (b[field] ?? '')
       if (av < bv) return -1 * dir
       if (av > bv) return 1 * dir
       return 0
@@ -262,13 +275,22 @@ function Dashboard() {
                     />
                     <SortHeader label="Status" field="status" sort={sort} onSort={handleSort} />
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
-                      AI score
+                      App/Screening score
                     </th>
+                    <SortHeader
+                      label="Interview score"
+                      field="interview_score"
+                      sort={sort}
+                      onSort={handleSort}
+                    />
+                    <SortHeader
+                      label="Final score"
+                      field="final_score"
+                      sort={sort}
+                      onSort={handleSort}
+                    />
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
-                      Interview score
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
-                      Final score
+                      Interview slot
                     </th>
                   </tr>
                 </thead>
@@ -290,20 +312,26 @@ function Dashboard() {
                       <td className="px-4 py-3">
                         <StatusBadge status={c.status} />
                       </td>
-                      <td className="px-4 py-3 text-neutral-500">Pending</td>
-                      <td className="px-4 py-3 text-neutral-300">{c.interview_score ?? 'Pending'}</td>
-                      <td className="px-4 py-3 text-neutral-500">
-                        {calculateFinalScore({
-                          applicationScore: null,
-                          aiScore: null,
-                          interviewScore: c.interview_score,
-                        }) ?? 'Pending'}
+                      <td className="px-4 py-3 text-neutral-500">—</td>
+                      <td className="px-4 py-3 text-neutral-300">
+                        {c.interview_score != null
+                          ? `${c.interview_score} / ${INTERVIEW_SCORE_MAX}`
+                          : 'Pending'}
+                      </td>
+                      <td className="px-4 py-3 text-neutral-300">
+                        {(() => {
+                          const final = finalScoreOf(c)
+                          return final != null ? `${Math.round(final)}%` : 'Pending'
+                        })()}
+                      </td>
+                      <td className="px-4 py-3 text-neutral-400">
+                        {formatSlot(c.slot) ?? 'Not scheduled'}
                       </td>
                     </tr>
                   ))}
                   {visibleCandidates.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-4 py-10 text-center text-neutral-500">
+                      <td colSpan={9} className="px-4 py-10 text-center text-neutral-500">
                         No candidates match these filters.
                       </td>
                     </tr>
