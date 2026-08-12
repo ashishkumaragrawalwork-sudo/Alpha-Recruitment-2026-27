@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, AlertCircle, Search, CalendarClock, MapPin, Link as LinkIcon } from 'lucide-react'
-import { getApplicationStatus } from '../services/status'
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
@@ -28,6 +27,7 @@ function Status() {
     setError(null)
     setResult(null)
     try {
+      const { getApplicationStatus } = await import('../services/status')
       const data = await getApplicationStatus(candidateId.trim(), email.trim())
       if (!data) {
         setError('No application found with that candidate ID and email. Double-check both and try again.')

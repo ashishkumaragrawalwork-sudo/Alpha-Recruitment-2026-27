@@ -158,7 +158,7 @@ export async function listUnscheduledCandidates() {
   if (error) throw error
   return data
     .filter((c) => !c.interview_slots || c.interview_slots.length === 0)
-    .map(({ interview_slots, ...c }) => c)
+    .map(({ interview_slots: _interviewSlots, ...c }) => c)
 }
 
 /**

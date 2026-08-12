@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
-import { submitApplication } from '../services/applications'
 import { DEPARTMENTS, UNIVERSAL_QUESTIONS, DEPARTMENT_QUESTIONS } from '../lib/constants'
 
 const COURSES = ['B.Com Hons', 'B.Com Programme', 'Eco Hons']
@@ -121,6 +119,7 @@ function Apply() {
     setSubmitting(true)
     setSubmitError(null)
     try {
+      const { submitApplication } = await import('../services/applications')
       const { candidateId } = await submitApplication(form)
       navigate('/application-success', { state: { candidateId } })
     } catch (err) {
@@ -156,23 +155,19 @@ function Apply() {
             ))}
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
-            <motion.div
+            <div
               className="h-full rounded-full bg-emerald-400"
-              initial={false}
-              animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-              transition={{ type: 'spring', stiffness: 200, damping: 25 }}
+              style={{
+                width: `${((step + 1) / STEPS.length) * 100}%`,
+                transition: 'width 200ms ease',
+              }}
             />
           </div>
         </div>
 
         <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6 backdrop-blur-sm sm:p-8">
-          <AnimatePresence mode="wait">
-            <motion.div
+          <div
               key={step}
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -16 }}
-              transition={{ duration: 0.2 }}
               className="space-y-5"
             >
               {step === 0 && (
@@ -343,8 +338,7 @@ function Apply() {
                   )}
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
+          </div>
 
           <div className="mt-8 flex items-center justify-between">
             <button
