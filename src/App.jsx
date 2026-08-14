@@ -1,5 +1,7 @@
-import { Component, lazy, Suspense } from 'react'
+import { Component, lazy, Suspense, useState } from 'react'
+import { motion } from 'framer-motion'
 import { Routes, Route, useLocation } from 'react-router-dom'
+import IntroAnimation from './components/IntroAnimation'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 
@@ -55,25 +57,37 @@ class RouteErrorBoundary extends Component {
 
 function App() {
   const location = useLocation()
+  const [isIntroComplete, setIsIntroComplete] = useState(false)
 
   return (
-    <RouteErrorBoundary key={location.key}>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/apply" element={<Apply />} />
-          <Route path="/application-success" element={<ApplicationSuccess />} />
-          <Route path="/status" element={<Status />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/admin" element={<Dashboard />} />
-            <Route path="/admin/candidates/:id" element={<CandidateDetails />} />
-            <Route path="/admin/interviews" element={<Interviews />} />
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
-    </RouteErrorBoundary>
+    <>
+      {!isIntroComplete && <IntroAnimation onComplete={() => setIsIntroComplete(true)} />}
+      <motion.div
+        className={isIntroComplete ? '' : 'pointer-events-none'}
+        aria-hidden={!isIntroComplete}
+        initial={false}
+        animate={{ opacity: isIntroComplete ? 1 : 0, scale: isIntroComplete ? 1 : 0.985 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <RouteErrorBoundary key={location.key}>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/apply" element={<Apply />} />
+              <Route path="/application-success" element={<ApplicationSuccess />} />
+              <Route path="/status" element={<Status />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="/admin" element={<Dashboard />} />
+                <Route path="/admin/candidates/:id" element={<CandidateDetails />} />
+                <Route path="/admin/interviews" element={<Interviews />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
+      </motion.div>
+    </>
   )
 }
 

@@ -6,6 +6,30 @@
 
 body {
   margin: 0;
+  background: #050807;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.alpha-intro-noise {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.2) 0.5px, transparent 0.5px);
+  background-size: 5px 5px;
+}
+
+.alpha-intro-vignette {
+  background: radial-gradient(circle at center, transparent 18%, rgba(5, 8, 7, 0.28) 66%, #050807 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @keyframes fade-slide-up {
