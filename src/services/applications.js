@@ -13,12 +13,15 @@ export async function submitApplication({
   course,
   year,
   linkedin,
-  departments, // array, e.g. ['Data and Research'] or both
+  departments, // array containing at least two department names
   skills,
-  screeningAnswers, // { marketing, whyJoin, 'Data and Research', Digital }
+  screeningAnswers, // { whyJoin, 'Data and Research', Digital }
 }) {
-  // Order deterministically (not by click order) so department_pref_1/2 stay stable.
+  // Order deterministically (not by click order) so department_pref_1/2/3 stay stable.
   const orderedDepartments = DEPARTMENTS.filter((d) => departments?.includes(d))
+  if (orderedDepartments.length < 2) {
+    throw new Error('At least two departments must be selected.')
+  }
 
   const { data, error } = await supabase.rpc('submit_application', {
     p_full_name: fullName,
@@ -30,9 +33,11 @@ export async function submitApplication({
     p_linkedin: linkedin || null,
     p_department_pref_1: orderedDepartments[0] || null,
     p_department_pref_2: orderedDepartments[1] || null,
-    p_department_pref_3: null,
+    p_department_pref_3: orderedDepartments[2] || null,
     p_skills: skills || null,
-    p_screening_answer_1: screeningAnswers?.marketing || null,
+    // Kept null for compatibility with the existing RPC; the old universal
+    // marketing answer is no longer collected by the application form.
+    p_screening_answer_1: null,
     p_screening_answer_2: screeningAnswers?.whyJoin || null,
     p_screening_answer_3: screeningAnswers?.['Data and Research'] || null,
     p_screening_answer_4: screeningAnswers?.Digital || null,

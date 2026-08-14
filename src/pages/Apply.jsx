@@ -19,7 +19,6 @@ const initialForm = {
   departments: [],
   skills: '',
   screeningAnswers: {
-    marketing: '',
     whyJoin: '',
     ...Object.fromEntries(DEPARTMENTS.map((d) => [d, ''])),
   },
@@ -43,14 +42,15 @@ function validateStep(step, form) {
   }
 
   if (step === 1) {
-    if (form.departments.length === 0) errors.departments = 'Select at least one department'
+    if (form.departments.length < 2) errors.departments = 'Select at least two departments'
   }
 
   if (step === 2) {
-    if (!form.screeningAnswers.marketing.trim()) errors.marketing = 'This question is required'
     if (!form.screeningAnswers.whyJoin.trim()) errors.whyJoin = 'This question is required'
     form.departments.forEach((dept) => {
-      if (!form.screeningAnswers[dept]?.trim()) errors[dept] = 'This question is required'
+      if (DEPARTMENT_QUESTIONS[dept] && !form.screeningAnswers[dept]?.trim()) {
+        errors[dept] = 'This question is required'
+      }
     })
   }
 
@@ -243,8 +243,7 @@ function Apply() {
                       Departments
                     </span>
                     <p className="mb-3 text-xs text-neutral-500">
-                      Select one or both. Marketing is compulsory for every member, so it isn't
-                      listed here — you'll still answer a Marketing question next.
+                      Select at least two departments. You may select all three.
                     </p>
                     <div className="space-y-2">
                       {DEPARTMENTS.map((dept) => (
@@ -295,15 +294,7 @@ function Apply() {
                       onChange={(e) => updateScreening('whyJoin', e.target.value)}
                     />
                   </Field>
-                  <Field label={`Marketing: ${UNIVERSAL_QUESTIONS.marketing}`} error={errors.marketing}>
-                    <textarea
-                      className={inputClass}
-                      rows={3}
-                      value={form.screeningAnswers.marketing}
-                      onChange={(e) => updateScreening('marketing', e.target.value)}
-                    />
-                  </Field>
-                  {form.departments.map((dept) => (
+                  {form.departments.filter((dept) => DEPARTMENT_QUESTIONS[dept]).map((dept) => (
                     <Field key={dept} label={`${dept}: ${DEPARTMENT_QUESTIONS[dept]}`} error={errors[dept]}>
                       <textarea
                         className={inputClass}

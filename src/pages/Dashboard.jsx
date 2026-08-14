@@ -8,11 +8,13 @@ import {
   ArrowUp,
   ArrowDown,
   CalendarClock,
+  Download,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { listCandidates } from '../services/candidates'
+import { listCandidates, listCandidatesForExport } from '../services/candidates'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
 import { calculateFinalScore, INTERVIEW_SCORE_MAX, SCREENING_SCORE_MAX } from '../lib/scoring'
+import { downloadExcel } from '../lib/exportFile'
 
 function finalScoreOf(c) {
   return calculateFinalScore({
@@ -80,6 +82,82 @@ function SortHeader({ label, field, sort, onSort }) {
   )
 }
 
+const NESTED_EXPORT_FIELDS = new Set(['interview', 'slot', 'interviews', 'interview_slots'])
+
+function exportHeaderLabel(key) {
+  return key
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function exportCellValue(value) {
+  if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return value
+}
+
+function buildCandidateExport(records) {
+  const baseKeys = new Set()
+  const interviewKeys = new Set()
+  const slotKeys = new Set()
+
+  records.forEach((candidate) => {
+    Object.keys(candidate).forEach((key) => {
+      if (!NESTED_EXPORT_FIELDS.has(key)) baseKeys.add(key)
+    })
+    Object.keys(candidate.interview || {}).forEach((key) => interviewKeys.add(key))
+    Object.keys(candidate.slot || {}).forEach((key) => slotKeys.add(key))
+  })
+
+  const preferredBaseKeys = [
+    'id',
+    'candidate_id',
+    'full_name',
+    'email',
+    'phone',
+    'college',
+    'course',
+    'year',
+    'linkedin',
+    'department_pref_1',
+    'department_pref_2',
+    'department_pref_3',
+    'skills',
+    'screening_answer_1',
+    'screening_answer_2',
+    'screening_answer_3',
+    'screening_answer_4',
+    'screening_answer_5',
+    'status',
+    'screening_score',
+    'created_at',
+    'updated_at',
+  ]
+  const orderedBaseKeys = [
+    ...preferredBaseKeys.filter((key) => baseKeys.has(key)),
+    ...[...baseKeys].filter((key) => !preferredBaseKeys.includes(key)).sort(),
+  ]
+  const orderedInterviewKeys = [...interviewKeys].sort()
+  const orderedSlotKeys = [...slotKeys].sort()
+  const columns = [
+    ...orderedBaseKeys.map((key) => ({ key, label: exportHeaderLabel(key) })),
+    ...orderedInterviewKeys.map((key) => ({ key: `interview_${key}`, source: key, label: `Interview ${exportHeaderLabel(key)}` })),
+    ...orderedSlotKeys.map((key) => ({ key: `slot_${key}`, source: key, label: `Interview Slot ${exportHeaderLabel(key)}` })),
+  ]
+
+  return {
+    headers: columns.map((column) => column.label),
+    rows: records.map((candidate) =>
+      columns.map((column) => {
+        if (column.key.startsWith('interview_')) return exportCellValue(candidate.interview?.[column.source])
+        if (column.key.startsWith('slot_')) return exportCellValue(candidate.slot?.[column.source])
+        return exportCellValue(candidate[column.key])
+      })
+    ),
+  }
+}
+
 function Dashboard() {
   const { session } = useOutletContext()
   const navigate = useNavigate()
@@ -92,6 +170,7 @@ function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [departmentFilter, setDepartmentFilter] = useState('All')
   const [sort, setSort] = useState({ field: 'created_at', direction: 'desc' })
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -140,7 +219,8 @@ function Dashboard() {
       const matchesDept =
         departmentFilter === 'All' ||
         c.department_pref_1 === departmentFilter ||
-        c.department_pref_2 === departmentFilter
+        c.department_pref_2 === departmentFilter ||
+        c.department_pref_3 === departmentFilter
       return matchesSearch && matchesStatus && matchesDept
     })
 
@@ -156,6 +236,24 @@ function Dashboard() {
 
     return rows
   }, [candidates, search, statusFilter, departmentFilter, sort])
+
+  const handleExport = async () => {
+    setExporting(true)
+    setError(null)
+    try {
+      const records = await listCandidatesForExport()
+      const { headers, rows } = buildCandidateExport(records)
+      downloadExcel(
+        `alpha-recruitment-candidates-${new Date().toISOString().slice(0, 10)}.xls`,
+        headers,
+        rows
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to export candidates.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <main className="min-h-screen bg-neutral-950 px-4 py-8 text-neutral-100 sm:px-6">
@@ -173,6 +271,19 @@ function Dashboard() {
               <CalendarClock className="h-4 w-4" />
               Interviews
             </Link>
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting}
+              className="flex items-center gap-2 rounded-full border border-emerald-400/50 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:border-emerald-300 hover:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {exporting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {exporting ? 'Exporting...' : 'Export Excel'}
+            </button>
             <button
               type="button"
               onClick={() => supabase.auth.signOut()}
@@ -303,7 +414,9 @@ function Dashboard() {
                       <td className="px-4 py-3 font-mono text-emerald-400">{c.candidate_id}</td>
                       <td className="px-4 py-3">{c.full_name}</td>
                       <td className="px-4 py-3 text-neutral-300">
-                        {[c.department_pref_1, c.department_pref_2].filter(Boolean).join(', ')}
+                        {[c.department_pref_1, c.department_pref_2, c.department_pref_3]
+                          .filter(Boolean)
+                          .join(', ')}
                       </td>
                       <td className="px-4 py-3 text-neutral-300">
                         {new Date(c.created_at).toLocaleDateString()}

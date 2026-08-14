@@ -151,7 +151,7 @@ export async function listUnscheduledCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, status, department_pref_1, department_pref_2, interview_slots(id)'
+      'id, candidate_id, full_name, status, department_pref_1, department_pref_2, department_pref_3, interview_slots(id)'
     )
     .order('created_at', { ascending: true })
 

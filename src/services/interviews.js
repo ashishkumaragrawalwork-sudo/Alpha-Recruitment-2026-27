@@ -9,7 +9,7 @@ export async function listInterviewCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, department_pref_1, department_pref_2, status, created_at, interviews(id, interview_date, interview_time, interviewer, score, communication_score, analytical_thinking_score, creativity_score, department_knowledge_score, problem_solving_score, motivation_score, comments, recommendation)'
+      'id, candidate_id, full_name, department_pref_1, department_pref_2, department_pref_3, status, created_at, interviews(id, interview_date, interview_time, interviewer, score, communication_score, analytical_thinking_score, creativity_score, department_knowledge_score, problem_solving_score, motivation_score, comments, recommendation)'
     )
     .order('created_at', { ascending: false })
 

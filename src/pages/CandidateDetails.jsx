@@ -201,7 +201,7 @@ function CandidateDetails() {
               <Section title="Departments & skills">
                 <Row
                   label="Departments"
-                  value={[candidate.department_pref_1, candidate.department_pref_2]
+                  value={[candidate.department_pref_1, candidate.department_pref_2, candidate.department_pref_3]
                     .filter(Boolean)
                     .join(', ')}
                 />
@@ -213,7 +213,6 @@ function CandidateDetails() {
               <Section title="Screening questions">
                 {[
                   { label: UNIVERSAL_QUESTIONS.whyJoin, value: candidate.screening_answer_2 },
-                  { label: `Marketing: ${UNIVERSAL_QUESTIONS.marketing}`, value: candidate.screening_answer_1 },
                   {
                     label: `Data and Research: ${DEPARTMENT_QUESTIONS['Data and Research']}`,
                     value: candidate.screening_answer_3,

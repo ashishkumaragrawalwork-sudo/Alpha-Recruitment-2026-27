@@ -117,7 +117,9 @@ function InterviewCard({ candidate, defaultOpen, onSaved }) {
           <p className="font-mono text-xs text-emerald-400">{candidate.candidate_id}</p>
           <p className="font-medium">{candidate.full_name}</p>
           <p className="text-xs text-neutral-400">
-            {[candidate.department_pref_1, candidate.department_pref_2].filter(Boolean).join(', ')}
+            {[candidate.department_pref_1, candidate.department_pref_2, candidate.department_pref_3]
+              .filter(Boolean)
+              .join(', ')}
           </p>
         </div>
         <div className="flex items-center gap-4 text-sm text-neutral-400">

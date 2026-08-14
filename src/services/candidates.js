@@ -8,7 +8,7 @@ export async function listCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, department_pref_1, department_pref_2, status, screening_score, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
+      'id, candidate_id, full_name, department_pref_1, department_pref_2, department_pref_3, status, screening_score, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
     )
     .order('created_at', { ascending: false })
 
@@ -21,6 +21,27 @@ export async function listCandidates() {
     ...c,
     interview_score: c.interviews?.score ?? null,
     slot: c.interview_slots?.[0] ?? null,
+  }))
+}
+
+/**
+ * Fetches the complete candidate, interview, and slot records for the
+ * authenticated admin export. This stays separate from the lightweight
+ * dashboard query so the normal dashboard load does not change.
+ */
+export async function listCandidatesForExport() {
+  const { data, error } = await supabase
+    .from('applications')
+    .select(
+      '*, interviews(id, interview_date, interview_time, interviewer, score, communication_score, analytical_thinking_score, creativity_score, department_knowledge_score, problem_solving_score, motivation_score, comments, recommendation), interview_slots(id, interview_date, slot_time, panel, venue, meeting_link)'
+    )
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return data.map((candidate) => ({
+    ...candidate,
+    interview: candidate.interviews || null,
+    slot: candidate.interview_slots?.[0] ?? null,
   }))
 }
 
