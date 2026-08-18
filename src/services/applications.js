@@ -15,7 +15,6 @@ export async function submitApplication({
   linkedin,
   departments, // array containing at least two department names
   skills,
-  screeningAnswers, // { whyJoin, 'Data and Research', Digital }
 }) {
   // Order deterministically (not by click order) so department_pref_1/2/3 stay stable.
   const orderedDepartments = DEPARTMENTS.filter((d) => departments?.includes(d))
@@ -35,12 +34,12 @@ export async function submitApplication({
     p_department_pref_2: orderedDepartments[1] || null,
     p_department_pref_3: orderedDepartments[2] || null,
     p_skills: skills || null,
-    // Kept null for compatibility with the existing RPC; the old universal
-    // marketing answer is no longer collected by the application form.
+    // Keep legacy screening RPC parameters null so the existing database
+    // function remains compatible while the screening section is removed.
     p_screening_answer_1: null,
-    p_screening_answer_2: screeningAnswers?.whyJoin || null,
-    p_screening_answer_3: screeningAnswers?.['Data and Research'] || null,
-    p_screening_answer_4: screeningAnswers?.Digital || null,
+    p_screening_answer_2: null,
+    p_screening_answer_3: null,
+    p_screening_answer_4: null,
     p_screening_answer_5: null,
   })
 

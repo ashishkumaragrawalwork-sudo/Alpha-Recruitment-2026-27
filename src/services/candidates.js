@@ -8,7 +8,7 @@ export async function listCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, department_pref_1, department_pref_2, department_pref_3, status, screening_score, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
+      'id, candidate_id, full_name, department_pref_1, department_pref_2, department_pref_3, status, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
     )
     .order('created_at', { ascending: false })
 
@@ -68,28 +68,13 @@ export async function getCandidate(id) {
 
 /**
  * Updates a candidate's status. The applications table only grants
- * authenticated UPDATE on the status and screening_score columns, so
- * those are the only fields admins can change from here.
+ * authenticated UPDATE on the status column, which is the only application
+ * field admins can change from here.
  */
 export async function updateCandidateStatus(id, status) {
   const { data, error } = await supabase
     .from('applications')
     .update({ status })
-    .eq('id', id)
-    .select()
-    .single()
-
-  if (error) throw error
-  return data
-}
-
-/**
- * Updates a candidate's manually entered application/screening score (0-100).
- */
-export async function updateScreeningScore(id, screeningScore) {
-  const { data, error } = await supabase
-    .from('applications')
-    .update({ screening_score: screeningScore })
     .eq('id', id)
     .select()
     .single()

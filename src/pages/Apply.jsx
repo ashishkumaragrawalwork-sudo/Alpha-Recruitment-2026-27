@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
-import { DEPARTMENTS, UNIVERSAL_QUESTIONS, DEPARTMENT_QUESTIONS } from '../lib/constants'
+import { DEPARTMENTS } from '../lib/constants'
 
-const COURSES = ['B.Com Hons', 'B.Com Programme', 'Eco Hons']
+const COURSES = ['B.Com Hons', 'B.Com Programme', 'Eco Hons', 'Others']
 
 const YEARS = ['1st Year', '2nd Year']
 
-const STEPS = ['Personal Details', 'Departments & Skills', 'Screening Questions', 'Review & Submit']
+const STEPS = ['Personal Details', 'Departments & Skills', 'Review & Submit']
 
 const initialForm = {
   fullName: '',
@@ -18,10 +18,6 @@ const initialForm = {
   linkedin: '',
   departments: [],
   skills: '',
-  screeningAnswers: {
-    whyJoin: '',
-    ...Object.fromEntries(DEPARTMENTS.map((d) => [d, ''])),
-  },
 }
 
 function validateStep(step, form) {
@@ -43,15 +39,6 @@ function validateStep(step, form) {
 
   if (step === 1) {
     if (form.departments.length < 2) errors.departments = 'Select at least two departments'
-  }
-
-  if (step === 2) {
-    if (!form.screeningAnswers.whyJoin.trim()) errors.whyJoin = 'This question is required'
-    form.departments.forEach((dept) => {
-      if (DEPARTMENT_QUESTIONS[dept] && !form.screeningAnswers[dept]?.trim()) {
-        errors[dept] = 'This question is required'
-      }
-    })
   }
 
   return errors
@@ -84,9 +71,6 @@ function Apply() {
   const [submitError, setSubmitError] = useState(null)
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }))
-  const updateScreening = (key, value) =>
-    setForm((f) => ({ ...f, screeningAnswers: { ...f.screeningAnswers, [key]: value } }))
-
   const toggleDepartment = (dept) =>
     setForm((f) => ({
       ...f,
@@ -109,10 +93,10 @@ function Apply() {
   }
 
   const handleSubmit = async () => {
-    const stepErrors = validateStep(2, form)
+    const stepErrors = validateStep(STEPS.length - 1, form)
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors)
-      setStep(2)
+      setStep(STEPS.length - 1)
       return
     }
 
@@ -285,29 +269,6 @@ function Apply() {
               )}
 
               {step === 2 && (
-                <>
-                  <Field label={UNIVERSAL_QUESTIONS.whyJoin} error={errors.whyJoin}>
-                    <textarea
-                      className={inputClass}
-                      rows={3}
-                      value={form.screeningAnswers.whyJoin}
-                      onChange={(e) => updateScreening('whyJoin', e.target.value)}
-                    />
-                  </Field>
-                  {form.departments.filter((dept) => DEPARTMENT_QUESTIONS[dept]).map((dept) => (
-                    <Field key={dept} label={`${dept}: ${DEPARTMENT_QUESTIONS[dept]}`} error={errors[dept]}>
-                      <textarea
-                        className={inputClass}
-                        rows={3}
-                        value={form.screeningAnswers[dept]}
-                        onChange={(e) => updateScreening(dept, e.target.value)}
-                      />
-                    </Field>
-                  ))}
-                </>
-              )}
-
-              {step === 3 && (
                 <div className="space-y-4 text-sm">
                   <ReviewRow label="Name" value={form.fullName} />
                   <ReviewRow label="Email" value={form.email} />
@@ -316,11 +277,6 @@ function Apply() {
                   {form.linkedin && <ReviewRow label="LinkedIn" value={form.linkedin} />}
                   <ReviewRow label="Departments" value={form.departments.join(', ')} />
                   {form.skills && <ReviewRow label="Skills" value={form.skills} />}
-                  <p className="pt-2 text-neutral-400">
-                    Screening question answers are included and won't be shown again — go back to
-                    edit them if needed.
-                  </p>
-
                   {submitError && (
                     <div className="flex items-center gap-2 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-red-300">
                       <AlertCircle className="h-4 w-4 shrink-0" />

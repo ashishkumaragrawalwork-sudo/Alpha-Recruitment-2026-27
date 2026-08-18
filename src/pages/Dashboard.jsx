@@ -13,12 +13,11 @@ import {
 import { supabase } from '../lib/supabase'
 import { listCandidates, listCandidatesForExport } from '../services/candidates'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
-import { calculateFinalScore, INTERVIEW_SCORE_MAX, SCREENING_SCORE_MAX } from '../lib/scoring'
+import { calculateFinalScore, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 import { downloadExcel } from '../lib/exportFile'
 
 function finalScoreOf(c) {
   return calculateFinalScore({
-    applicationScore: c.screening_score ?? null,
     interviewScore: c.interview_score,
   })
 }
@@ -104,7 +103,7 @@ function buildCandidateExport(records) {
 
   records.forEach((candidate) => {
     Object.keys(candidate).forEach((key) => {
-      if (!NESTED_EXPORT_FIELDS.has(key)) baseKeys.add(key)
+      if (!NESTED_EXPORT_FIELDS.has(key) && !key.startsWith('screening_')) baseKeys.add(key)
     })
     Object.keys(candidate.interview || {}).forEach((key) => interviewKeys.add(key))
     Object.keys(candidate.slot || {}).forEach((key) => slotKeys.add(key))
@@ -124,13 +123,7 @@ function buildCandidateExport(records) {
     'department_pref_2',
     'department_pref_3',
     'skills',
-    'screening_answer_1',
-    'screening_answer_2',
-    'screening_answer_3',
-    'screening_answer_4',
-    'screening_answer_5',
     'status',
-    'screening_score',
     'created_at',
     'updated_at',
   ]
@@ -384,9 +377,6 @@ function Dashboard() {
                       onSort={handleSort}
                     />
                     <SortHeader label="Status" field="status" sort={sort} onSort={handleSort} />
-                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
-                      App/Screening score
-                    </th>
                     <SortHeader
                       label="Interview score"
                       field="interview_score"
@@ -425,11 +415,6 @@ function Dashboard() {
                         <StatusBadge status={c.status} />
                       </td>
                       <td className="px-4 py-3 text-neutral-300">
-                        {c.screening_score != null
-                          ? `${c.screening_score} / ${SCREENING_SCORE_MAX}`
-                          : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-neutral-300">
                         {c.interview_score != null
                           ? `${c.interview_score} / ${INTERVIEW_SCORE_MAX}`
                           : 'Pending'}
@@ -447,7 +432,7 @@ function Dashboard() {
                   ))}
                   {visibleCandidates.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="px-4 py-10 text-center text-neutral-500">
+                      <td colSpan={8} className="px-4 py-10 text-center text-neutral-500">
                         No candidates match these filters.
                       </td>
                     </tr>
