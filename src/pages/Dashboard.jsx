@@ -433,6 +433,9 @@ function Dashboard() {
                     />
                     <SortHeader label="Name" field="full_name" sort={sort} onSort={handleSort} />
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      Phone
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
                       Year
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
@@ -479,6 +482,7 @@ function Dashboard() {
                       </td>
                       <td className="px-4 py-3 font-mono text-emerald-400">{c.candidate_id}</td>
                       <td className="px-4 py-3">{c.full_name}</td>
+                      <td className="px-4 py-3 text-neutral-300">{c.phone || '—'}</td>
                       <td className="px-4 py-3 text-neutral-300">{c.year}</td>
                       <td className="px-4 py-3 text-neutral-300">
                         {[c.department_pref_1, c.department_pref_2, c.department_pref_3]
@@ -509,7 +513,7 @@ function Dashboard() {
                   ))}
                   {visibleCandidates.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="px-4 py-10 text-center text-neutral-500">
+                      <td colSpan={11} className="px-4 py-10 text-center text-neutral-500">
                         No candidates match these filters.
                       </td>
                     </tr>
