@@ -1,0 +1,7 @@
+project_id = "iddpaekiglqfqekhmhto"
+
+[functions.send-email]
+verify_jwt = false
+
+[functions.send-interview-reminders]
+verify_jwt = false

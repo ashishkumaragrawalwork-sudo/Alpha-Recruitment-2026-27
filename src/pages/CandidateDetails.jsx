@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, AlertCircle, Check, CalendarClock } from 'lucide-react'
 import { getCandidate, updateCandidateStatus } from '../services/candidates'
+import { sendCandidateEmail } from '../services/email'
+import SendEmailDialog from '../components/SendEmailDialog'
 import { STATUSES } from '../lib/constants'
 import {
   calculateFinalScore,
@@ -11,10 +13,18 @@ import {
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
+  Shortlisted: 'bg-cyan-400/15 text-cyan-300',
   Interview: 'bg-violet-400/15 text-violet-300',
   Selected: 'bg-emerald-400/15 text-emerald-300',
   Waitlisted: 'bg-orange-400/15 text-orange-300',
   Rejected: 'bg-red-400/15 text-red-300',
+}
+
+const AUTOMATIC_STATUS_EMAILS = {
+  Shortlisted: 'shortlisted',
+  Selected: 'selected',
+  Rejected: 'rejected',
+  Waitlisted: 'waitlisted',
 }
 
 function Section({ title, children }) {
@@ -48,6 +58,7 @@ function CandidateDetails() {
   const [statusSaving, setStatusSaving] = useState(false)
   const [statusError, setStatusError] = useState(null)
   const [justSaved, setJustSaved] = useState(false)
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -70,6 +81,7 @@ function CandidateDetails() {
 
   const handleStatusChange = async (e) => {
     const newStatus = e.target.value
+    const previousStatus = candidate?.status
     setStatusSaving(true)
     setStatusError(null)
     setJustSaved(false)
@@ -81,6 +93,21 @@ function CandidateDetails() {
       setCandidate((prev) => ({ ...prev, ...updated }))
       setJustSaved(true)
       setTimeout(() => setJustSaved(false), 2000)
+
+      const template = previousStatus !== newStatus ? AUTOMATIC_STATUS_EMAILS[newStatus] : null
+      if (template && updated.email) {
+        try {
+          await sendCandidateEmail({
+            candidateId: updated.id,
+            template,
+            dedupeKey: updated.updated_at
+              ? `status:${updated.id}:${newStatus}:${updated.updated_at}`
+              : null,
+          })
+        } catch (emailError) {
+          setStatusError(`Status updated, but the email could not be sent: ${emailError.message}`)
+        }
+      }
     } catch (err) {
       setStatusError(err.message || 'Failed to update status.')
     } finally {
@@ -145,6 +172,15 @@ function CandidateDetails() {
                   {statusSaving && <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />}
                   {justSaved && <Check className="h-4 w-4 text-emerald-400" />}
                 </div>
+                {candidate.email && (
+                  <button
+                    type="button"
+                    onClick={() => setEmailDialogOpen(true)}
+                    className="rounded-full border border-emerald-400/50 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:border-emerald-300 hover:text-emerald-200"
+                  >
+                    Send Email
+                  </button>
+                )}
               </div>
             </div>
 
@@ -240,6 +276,9 @@ function CandidateDetails() {
           </div>
         ) : null}
       </div>
+      {emailDialogOpen && candidate && (
+        <SendEmailDialog candidate={candidate} onClose={() => setEmailDialogOpen(false)} />
+      )}
     </main>
   )
 }

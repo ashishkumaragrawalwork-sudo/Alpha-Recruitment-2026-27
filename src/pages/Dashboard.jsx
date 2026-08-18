@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { listCandidates, listCandidatesForExport } from '../services/candidates'
+import BulkEmailDialog from '../components/BulkEmailDialog'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
 import { calculateFinalScore, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 import { downloadExcel } from '../lib/exportFile'
@@ -34,6 +35,7 @@ function formatSlot(slot) {
 const STAT_DEFS = [
   { key: 'total', label: 'Total applications' },
   { key: 'Applied', label: 'Applied' },
+  { key: 'Shortlisted', label: 'Shortlisted' },
   { key: 'Interview', label: 'Interview' },
   { key: 'Selected', label: 'Selected' },
   { key: 'Waitlisted', label: 'Waitlisted' },
@@ -44,6 +46,7 @@ const YEAR_OPTIONS = ['1st Year', '2nd Year']
 
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
+  Shortlisted: 'bg-cyan-400/15 text-cyan-300',
   Interview: 'bg-violet-400/15 text-violet-300',
   Selected: 'bg-emerald-400/15 text-emerald-300',
   Waitlisted: 'bg-orange-400/15 text-orange-300',
@@ -165,6 +168,8 @@ function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [departmentFilter, setDepartmentFilter] = useState('All')
   const [yearFilter, setYearFilter] = useState('All')
+  const [selectedIds, setSelectedIds] = useState(new Set())
+  const [bulkEmailOpen, setBulkEmailOpen] = useState(false)
   const [sort, setSort] = useState({ field: 'created_at', direction: 'desc' })
   const [exporting, setExporting] = useState(false)
 
@@ -234,6 +239,32 @@ function Dashboard() {
 
     return rows
   }, [candidates, search, statusFilter, departmentFilter, yearFilter, sort])
+
+  const selectedCandidates = useMemo(
+    () => candidates.filter((candidate) => selectedIds.has(candidate.id)),
+    [candidates, selectedIds]
+  )
+
+  const toggleCandidate = (id) => {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleVisibleCandidates = () => {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      const allVisibleSelected = visibleCandidates.length > 0 && visibleCandidates.every((candidate) => next.has(candidate.id))
+      visibleCandidates.forEach((candidate) => {
+        if (allVisibleSelected) next.delete(candidate.id)
+        else next.add(candidate.id)
+      })
+      return next
+    })
+  }
 
   const handleExport = async () => {
     setExporting(true)
@@ -368,6 +399,15 @@ function Dashboard() {
               <span className="text-xs text-neutral-500">
                 {visibleCandidates.length} of {candidates.length}
               </span>
+              {selectedCandidates.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBulkEmailOpen(true)}
+                  className="rounded-full border border-emerald-400/50 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:border-emerald-300 hover:text-emerald-200"
+                >
+                  Send to selected ({selectedCandidates.length})
+                </button>
+              )}
             </div>
 
             <div
@@ -377,6 +417,14 @@ function Dashboard() {
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-neutral-800 bg-neutral-900/60">
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      <input
+                        type="checkbox"
+                        aria-label="Select visible candidates"
+                        checked={visibleCandidates.length > 0 && visibleCandidates.every((candidate) => selectedIds.has(candidate.id))}
+                        onChange={toggleVisibleCandidates}
+                      />
+                    </th>
                     <SortHeader
                       label="Candidate ID"
                       field="candidate_id"
@@ -421,6 +469,14 @@ function Dashboard() {
                       onClick={() => navigate(`/admin/candidates/${c.id}`)}
                       className="cursor-pointer border-b border-neutral-800/60 transition-colors last:border-0 hover:bg-neutral-900/60"
                     >
+                      <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${c.full_name}`}
+                          checked={selectedIds.has(c.id)}
+                          onChange={() => toggleCandidate(c.id)}
+                        />
+                      </td>
                       <td className="px-4 py-3 font-mono text-emerald-400">{c.candidate_id}</td>
                       <td className="px-4 py-3">{c.full_name}</td>
                       <td className="px-4 py-3 text-neutral-300">{c.year}</td>
@@ -453,7 +509,7 @@ function Dashboard() {
                   ))}
                   {visibleCandidates.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="px-4 py-10 text-center text-neutral-500">
+                      <td colSpan={10} className="px-4 py-10 text-center text-neutral-500">
                         No candidates match these filters.
                       </td>
                     </tr>
@@ -464,6 +520,9 @@ function Dashboard() {
           </>
         )}
       </div>
+      {bulkEmailOpen && (
+        <BulkEmailDialog candidates={selectedCandidates} onClose={() => setBulkEmailOpen(false)} />
+      )}
     </main>
   )
 }

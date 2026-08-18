@@ -105,6 +105,8 @@ function Apply() {
     try {
       const { submitApplication } = await import('../services/applications')
       const { candidateId } = await submitApplication(form)
+      const { sendCandidateEmail } = await import('../services/email')
+      void sendCandidateEmail({ candidateId, template: 'application_received' }).catch(() => {})
       navigate('/application-success', { state: { candidateId } })
     } catch (err) {
       setSubmitError(err.message || 'Something went wrong. Please try again.')

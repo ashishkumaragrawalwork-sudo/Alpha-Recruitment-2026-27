@@ -20,6 +20,7 @@ import {
   Printer,
 } from 'lucide-react'
 import { listInterviewCandidates, saveInterview } from '../services/interviews'
+import { sendCandidateEmail } from '../services/email'
 import { downloadCSV, downloadExcel } from '../lib/exportFile'
 import { INTERVIEW_CRITERIA, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 import {
@@ -688,6 +689,14 @@ function AutoAssign() {
     setConfirming(true)
     try {
       const result = await confirmAssignment(proposal.assignments)
+      for (const { candidate, slot } of result.succeededAssignments) {
+        await sendCandidateEmail({
+          candidateId: candidate.id,
+          template: 'interview_scheduled',
+          slotId: slot.id,
+          dedupeKey: `interview_scheduled:${candidate.id}:${slot.id}:${slot.interview_date}:${slot.slot_time}`,
+        }).catch(() => {})
+      }
       setConfirmResult(result)
       setProposal(null)
       loadData(date)
@@ -965,6 +974,12 @@ function ManualEditor() {
     setRowError((e) => ({ ...e, [slotId]: null }))
     try {
       await assignCandidateToSlot(candidate, slotId)
+      await sendCandidateEmail({
+        candidateId: candidate.id,
+        template: 'interview_scheduled',
+        slotId,
+        dedupeKey: `interview_scheduled:${candidate.id}:${slotId}`,
+      }).catch(() => {})
       await loadData(date)
     } catch (err) {
       setRowError((e) => ({ ...e, [slotId]: err.message || 'Failed to assign.' }))

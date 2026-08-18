@@ -151,7 +151,7 @@ export async function listUnscheduledCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, status, department_pref_1, department_pref_2, department_pref_3, interview_slots(id)'
+      'id, candidate_id, full_name, email, status, department_pref_1, department_pref_2, department_pref_3, interview_slots(id)'
     )
     .order('created_at', { ascending: true })
 
@@ -362,5 +362,9 @@ export async function confirmAssignment(assignments) {
   )
 
   const failed = results.filter((r) => r.status === 'rejected').length
-  return { succeeded: assignments.length - failed, failed }
+  return {
+    succeeded: assignments.length - failed,
+    failed,
+    succeededAssignments: assignments.filter((_, index) => results[index].status === 'fulfilled'),
+  }
 }
