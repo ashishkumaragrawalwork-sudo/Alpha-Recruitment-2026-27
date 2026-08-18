@@ -40,6 +40,8 @@ const STAT_DEFS = [
   { key: 'Rejected', label: 'Rejected' },
 ]
 
+const YEAR_OPTIONS = ['1st Year', '2nd Year']
+
 const STATUS_STYLES = {
   Applied: 'bg-neutral-500/15 text-neutral-300',
   Interview: 'bg-violet-400/15 text-violet-300',
@@ -162,6 +164,7 @@ function Dashboard() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [departmentFilter, setDepartmentFilter] = useState('All')
+  const [yearFilter, setYearFilter] = useState('All')
   const [sort, setSort] = useState({ field: 'created_at', direction: 'desc' })
   const [exporting, setExporting] = useState(false)
 
@@ -215,7 +218,8 @@ function Dashboard() {
         c.department_pref_1 === departmentFilter ||
         c.department_pref_2 === departmentFilter ||
         c.department_pref_3 === departmentFilter
-      return matchesSearch && matchesStatus && matchesDept
+      const matchesYear = yearFilter === 'All' || c.year === yearFilter
+      return matchesSearch && matchesStatus && matchesDept && matchesYear
     })
 
     rows = [...rows].sort((a, b) => {
@@ -229,7 +233,7 @@ function Dashboard() {
     })
 
     return rows
-  }, [candidates, search, statusFilter, departmentFilter, sort])
+  }, [candidates, search, statusFilter, departmentFilter, yearFilter, sort])
 
   const handleExport = async () => {
     setExporting(true)
@@ -346,6 +350,18 @@ function Dashboard() {
                 {DEPARTMENTS.map((d) => (
                   <option key={d} value={d}>
                     {d}
+                  </option>
+                ))}
+              </select>
+              <select
+                className={inputClass}
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+              >
+                <option value="All">All years</option>
+                {YEAR_OPTIONS.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
                   </option>
                 ))}
               </select>
