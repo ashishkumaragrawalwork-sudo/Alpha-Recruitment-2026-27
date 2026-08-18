@@ -207,7 +207,8 @@ function Dashboard() {
       const matchesSearch =
         !term ||
         c.full_name.toLowerCase().includes(term) ||
-        c.candidate_id.toLowerCase().includes(term)
+        c.candidate_id.toLowerCase().includes(term) ||
+        String(c.phone || '').toLowerCase().includes(term)
       const matchesStatus = statusFilter === 'All' || c.status === statusFilter
       const matchesDept =
         departmentFilter === 'All' ||
@@ -368,6 +369,9 @@ function Dashboard() {
                     />
                     <SortHeader label="Name" field="full_name" sort={sort} onSort={handleSort} />
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
+                      Year
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
                       Department preference
                     </th>
                     <SortHeader
@@ -403,6 +407,7 @@ function Dashboard() {
                     >
                       <td className="px-4 py-3 font-mono text-emerald-400">{c.candidate_id}</td>
                       <td className="px-4 py-3">{c.full_name}</td>
+                      <td className="px-4 py-3 text-neutral-300">{c.year}</td>
                       <td className="px-4 py-3 text-neutral-300">
                         {[c.department_pref_1, c.department_pref_2, c.department_pref_3]
                           .filter(Boolean)
@@ -432,7 +437,7 @@ function Dashboard() {
                   ))}
                   {visibleCandidates.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-4 py-10 text-center text-neutral-500">
+                      <td colSpan={9} className="px-4 py-10 text-center text-neutral-500">
                         No candidates match these filters.
                       </td>
                     </tr>
