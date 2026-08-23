@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
-import { DEPARTMENTS } from '../lib/constants'
-
-const COURSES = ['B.Com Hons', 'B.Com Programme', 'Eco Hons', 'Others']
-
-const YEARS = ['1st Year', '2nd Year']
+import { COURSES, DEPARTMENTS, YEARS } from '../lib/constants'
 
 const STEPS = ['Personal Details', 'Departments & Skills', 'Review & Submit']
 
@@ -14,6 +10,7 @@ const initialForm = {
   email: '',
   phone: '',
   course: '',
+  courseOther: '',
   year: '',
   linkedin: '',
   departments: [],
@@ -32,6 +29,8 @@ function validateStep(step, form) {
     else if (!/^\+?[0-9\s-]{7,15}$/.test(form.phone))
       errors.phone = 'Enter a valid phone number'
     if (!form.course) errors.course = 'Course is required'
+    else if (form.course === 'Others' && !form.courseOther.trim())
+      errors.courseOther = 'Enter your course name'
     if (!form.year) errors.year = 'Year is required'
     if (form.linkedin.trim() && !/^https?:\/\/.+/.test(form.linkedin))
       errors.linkedin = 'Enter a valid URL (starting with http:// or https://)'
@@ -104,7 +103,11 @@ function Apply() {
     setSubmitError(null)
     try {
       const { submitApplication } = await import('../services/applications')
-      const { candidateId } = await submitApplication(form)
+       const applicationForm = {
+         ...form,
+         course: form.course === 'Others' ? form.courseOther.trim() : form.course,
+       }
+       const { candidateId } = await submitApplication(applicationForm)
       const { sendCandidateEmail } = await import('../services/email')
       void sendCandidateEmail({ candidateId, template: 'application_received' }).catch(() => {})
       navigate('/application-success', { state: { candidateId } })
@@ -186,7 +189,13 @@ function Apply() {
                       <select
                         className={inputClass}
                         value={form.course}
-                        onChange={(e) => update('course', e.target.value)}
+                        onChange={(e) =>
+                          setForm((form) => ({
+                            ...form,
+                            course: e.target.value,
+                            courseOther: e.target.value === 'Others' ? form.courseOther : '',
+                          }))
+                        }
                       >
                         <option value="">Select course</option>
                         {COURSES.map((c) => (
@@ -211,6 +220,16 @@ function Apply() {
                       </select>
                     </Field>
                   </div>
+                  {form.course === 'Others' && (
+                    <Field label="Course name" error={errors.courseOther}>
+                      <input
+                        className={inputClass}
+                        placeholder="Enter your course name"
+                        value={form.courseOther}
+                        onChange={(e) => update('courseOther', e.target.value)}
+                      />
+                    </Field>
+                  )}
                   <Field label="LinkedIn (optional)" error={errors.linkedin}>
                     <input
                       className={inputClass}
@@ -275,7 +294,10 @@ function Apply() {
                   <ReviewRow label="Name" value={form.fullName} />
                   <ReviewRow label="Email" value={form.email} />
                   <ReviewRow label="Phone" value={form.phone} />
-                  <ReviewRow label="Course" value={`${form.course}, ${form.year}`} />
+                  <ReviewRow
+                    label="Course"
+                    value={`${form.course === 'Others' ? form.courseOther : form.course}, ${form.year}`}
+                  />
                   {form.linkedin && <ReviewRow label="LinkedIn" value={form.linkedin} />}
                   <ReviewRow label="Departments" value={form.departments.join(', ')} />
                   {form.skills && <ReviewRow label="Skills" value={form.skills} />}

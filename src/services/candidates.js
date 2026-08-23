@@ -8,7 +8,7 @@ export async function listCandidates() {
   const { data, error } = await supabase
     .from('applications')
     .select(
-      'id, candidate_id, full_name, email, phone, year, department_pref_1, department_pref_2, department_pref_3, status, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
+      'id, candidate_id, full_name, email, phone, course, year, department_pref_1, department_pref_2, department_pref_3, status, created_at, interviews(score), interview_slots(interview_date, slot_time, panel)'
     )
     .order('created_at', { ascending: false })
 
@@ -75,6 +75,23 @@ export async function updateCandidateStatus(id, status) {
   const { data, error } = await supabase
     .from('applications')
     .update({ status })
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+/**
+ * Updates the academic details that administrators are allowed to correct.
+ * The database migration grants authenticated users update access only to
+ * these two columns; all other application fields remain unchanged.
+ */
+export async function updateCandidateAcademicDetails(id, { course, year }) {
+  const { data, error } = await supabase
+    .from('applications')
+    .update({ course, year })
     .eq('id', id)
     .select()
     .single()

@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, AlertCircle, Check, CalendarClock } from 'lucide-react'
-import { getCandidate, updateCandidateStatus } from '../services/candidates'
+import {
+  getCandidate,
+  updateCandidateAcademicDetails,
+  updateCandidateStatus,
+} from '../services/candidates'
 import { sendCandidateEmail } from '../services/email'
 import SendEmailDialog from '../components/SendEmailDialog'
-import { STATUSES } from '../lib/constants'
+import { COURSES, STATUSES, YEARS } from '../lib/constants'
 import {
   calculateFinalScore,
   INTERVIEW_CRITERIA,
@@ -58,6 +62,10 @@ function CandidateDetails() {
   const [statusSaving, setStatusSaving] = useState(false)
   const [statusError, setStatusError] = useState(null)
   const [justSaved, setJustSaved] = useState(false)
+  const [academicForm, setAcademicForm] = useState({ course: '', year: '' })
+  const [academicSaving, setAcademicSaving] = useState(false)
+  const [academicError, setAcademicError] = useState(null)
+  const [academicSaved, setAcademicSaved] = useState(false)
   const [emailDialogOpen, setEmailDialogOpen] = useState(false)
 
   useEffect(() => {
@@ -66,7 +74,15 @@ function CandidateDetails() {
     setError(null)
     getCandidate(id)
       .then((data) => {
-        if (!cancelled) setCandidate(data)
+        if (!cancelled) {
+          setCandidate(data)
+          const isStandardCourse = COURSES.includes(data.course)
+          setAcademicForm({
+            course: isStandardCourse ? data.course : data.course ? 'Others' : '',
+            courseOther: isStandardCourse ? '' : data.course || '',
+            year: data.year || '',
+          })
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Failed to load candidate.')
@@ -112,6 +128,38 @@ function CandidateDetails() {
       setStatusError(err.message || 'Failed to update status.')
     } finally {
       setStatusSaving(false)
+    }
+  }
+
+  const handleAcademicSave = async (e) => {
+    e.preventDefault()
+    if (!academicForm.course || !academicForm.year) {
+      setAcademicError('Course and year are required.')
+      return
+    }
+    if (academicForm.course === 'Others' && !academicForm.courseOther.trim()) {
+      setAcademicError("Enter the candidate's course name.")
+      return
+    }
+
+    setAcademicSaving(true)
+    setAcademicError(null)
+    setAcademicSaved(false)
+    try {
+      const updated = await updateCandidateAcademicDetails(id, {
+        course:
+          academicForm.course === 'Others'
+            ? academicForm.courseOther.trim()
+            : academicForm.course,
+        year: academicForm.year,
+      })
+      setCandidate((prev) => ({ ...prev, ...updated }))
+      setAcademicSaved(true)
+      setTimeout(() => setAcademicSaved(false), 2000)
+    } catch (err) {
+      setAcademicError(err.message || 'Failed to update course and year.')
+    } finally {
+      setAcademicSaving(false)
     }
   }
 
@@ -195,9 +243,75 @@ function CandidateDetails() {
               <Section title="Personal details">
                 <Row label="Email" value={candidate.email} />
                 <Row label="Phone" value={candidate.phone} />
-                <Row label="Course" value={candidate.course} />
-                <Row label="Year" value={candidate.year} />
                 <Row label="LinkedIn" value={candidate.linkedin} />
+                <form onSubmit={handleAcademicSave} className="border-t border-neutral-800/60 pt-4">
+                  <p className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    Editable academic details
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1.5 block text-sm text-neutral-400">Course</span>
+                      <select
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20"
+                        value={academicForm.course}
+                        disabled={academicSaving}
+                        onChange={(e) =>
+                          setAcademicForm((form) => ({
+                            ...form,
+                            course: e.target.value,
+                            courseOther: e.target.value === 'Others' ? form.courseOther : '',
+                          }))
+                        }
+                      >
+                        <option value="">Select course</option>
+                        {COURSES.map((course) => (
+                          <option key={course} value={course}>
+                            {course}
+                          </option>
+                        ))}
+                      </select>
+                      {academicForm.course === 'Others' && (
+                        <input
+                          className="mt-3 w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20"
+                          placeholder="Enter the candidate's course"
+                          value={academicForm.courseOther}
+                          disabled={academicSaving}
+                          onChange={(e) =>
+                            setAcademicForm((form) => ({ ...form, courseOther: e.target.value }))
+                          }
+                        />
+                      )}
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-sm text-neutral-400">Year</span>
+                      <select
+                        className="w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-100 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20"
+                        value={academicForm.year}
+                        disabled={academicSaving}
+                        onChange={(e) => setAcademicForm((form) => ({ ...form, year: e.target.value }))}
+                      >
+                        <option value="">Select year</option>
+                        {YEARS.map((year) => (
+                          <option key={year} value={year}>
+                            {year}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={academicSaving}
+                      className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-4 py-2 text-sm font-medium text-neutral-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {academicSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {academicSaving ? 'Saving...' : 'Save academic details'}
+                    </button>
+                    {academicSaved && <Check className="h-4 w-4 text-emerald-400" />}
+                  </div>
+                  {academicError && <p className="mt-2 text-sm text-red-300">{academicError}</p>}
+                </form>
               </Section>
             </div>
 
