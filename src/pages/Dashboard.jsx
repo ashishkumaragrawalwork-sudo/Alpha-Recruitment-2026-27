@@ -9,10 +9,15 @@ import {
   ArrowDown,
   CalendarClock,
   Download,
+  UserPlus,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { listCandidates, listCandidatesForExport } from '../services/candidates'
+import {
+  listCandidates,
+  listCandidatesForExport,
+} from '../services/candidates'
 import BulkEmailDialog from '../components/BulkEmailDialog'
+import CreateWalkInCandidateDialog from '../components/CreateWalkInCandidateDialog'
 import { DEPARTMENTS, STATUSES } from '../lib/constants'
 import { calculateFinalScore, INTERVIEW_SCORE_MAX } from '../lib/scoring'
 import { downloadExcel } from '../lib/exportFile'
@@ -172,6 +177,7 @@ function Dashboard() {
   const [bulkEmailOpen, setBulkEmailOpen] = useState(false)
   const [sort, setSort] = useState({ field: 'created_at', direction: 'desc' })
   const [exporting, setExporting] = useState(false)
+  const [walkInDialogOpen, setWalkInDialogOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -284,6 +290,18 @@ function Dashboard() {
     }
   }
 
+  const handleWalkInCreated = async (candidateId) => {
+    const data = await listCandidates()
+    setCandidates(data)
+    setSelectedIds(new Set())
+    setSearch('')
+    setStatusFilter('All')
+    setDepartmentFilter('All')
+    setYearFilter('All')
+    setError(null)
+    return candidateId
+  }
+
   return (
     <main className="min-h-screen bg-neutral-950 px-4 py-8 text-neutral-100 sm:px-6">
       <div className="mx-auto max-w-6xl">
@@ -293,6 +311,14 @@ function Dashboard() {
             <p className="text-sm text-neutral-400">Signed in as {session?.user?.email}</p>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setWalkInDialogOpen(true)}
+              className="flex items-center gap-2 rounded-full bg-emerald-400 px-4 py-2 text-sm font-medium text-neutral-950 transition hover:bg-emerald-300"
+            >
+              <UserPlus className="h-4 w-4" />
+              Add walk-in candidate
+            </button>
             <Link
               to="/admin/interviews"
               className="flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-100 transition hover:border-neutral-500"
@@ -401,12 +427,12 @@ function Dashboard() {
               </span>
               {selectedCandidates.length > 0 && (
                 <button
-                  type="button"
-                  onClick={() => setBulkEmailOpen(true)}
-                  className="rounded-full border border-emerald-400/50 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:border-emerald-300 hover:text-emerald-200"
-                >
-                  Send to selected ({selectedCandidates.length})
-                </button>
+                    type="button"
+                    onClick={() => setBulkEmailOpen(true)}
+                    className="rounded-full border border-emerald-400/50 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:border-emerald-300 hover:text-emerald-200"
+                  >
+                    Send to selected ({selectedCandidates.length})
+                  </button>
               )}
             </div>
 
@@ -530,6 +556,12 @@ function Dashboard() {
       </div>
       {bulkEmailOpen && (
         <BulkEmailDialog candidates={selectedCandidates} onClose={() => setBulkEmailOpen(false)} />
+      )}
+      {walkInDialogOpen && (
+        <CreateWalkInCandidateDialog
+          onClose={() => setWalkInDialogOpen(false)}
+          onCreated={handleWalkInCreated}
+        />
       )}
     </main>
   )

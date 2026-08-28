@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
-import { COURSES, DEPARTMENTS, YEARS } from '../lib/constants'
+import RegistrationClosedNotice from '../components/RegistrationClosedNotice'
+import { COURSES, DEPARTMENTS, REGISTRATION_CLOSED, YEARS } from '../lib/constants'
 
 const STEPS = ['Personal Details', 'Departments & Skills', 'Review & Submit']
 
@@ -116,6 +117,14 @@ function Apply() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (REGISTRATION_CLOSED) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-neutral-950 px-4 py-12 text-neutral-100">
+        <RegistrationClosedNotice compact />
+      </main>
+    )
   }
 
   return (

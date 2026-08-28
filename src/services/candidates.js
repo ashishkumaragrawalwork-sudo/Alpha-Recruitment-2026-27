@@ -84,6 +84,23 @@ export async function updateCandidateStatus(id, status) {
 }
 
 /**
+ * Updates the status for a selected group of candidates in one authenticated
+ * request. The caller is responsible for confirming the intended selection.
+ */
+export async function bulkUpdateCandidateStatus(ids, status) {
+  if (!ids?.length) return []
+
+  const { data, error } = await supabase
+    .from('applications')
+    .update({ status })
+    .in('id', ids)
+    .select()
+
+  if (error) throw error
+  return data
+}
+
+/**
  * Updates the academic details that administrators are allowed to correct.
  * The database migration grants authenticated users update access only to
  * these two columns; all other application fields remain unchanged.

@@ -1,7 +1,6 @@
 import { useLocation, Link, Navigate } from 'react-router-dom'
 import { CheckCircle2, MessageCircle } from 'lucide-react'
-
-const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/DGD7JLVnwT6CxI3XKo7zLP'
+import { WHATSAPP_GROUP_URL } from '../lib/constants'
 
 function ApplicationSuccess() {
   const location = useLocation()
