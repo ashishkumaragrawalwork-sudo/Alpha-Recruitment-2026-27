@@ -90,8 +90,6 @@ function renderContent(template: EmailTemplate, variables: EmailVariables) {
   const interviewTime = value(variables, 'interview_time')
   const venue = value(variables, 'venue')
   const interviewType = value(variables, 'interview_type')
-  const department = value(variables, 'team_or_department')
-
   switch (template) {
     case 'application_received':
       return {
@@ -111,8 +109,8 @@ function renderContent(template: EmailTemplate, variables: EmailVariables) {
       }
     case 'selected':
       return {
-        text: `Hello ${candidateName},\n\nCongratulations! You have been selected for ALPHA Recruitment 2026${department === '—' ? '.' : ` for ${department}.`} Our team will share the next steps with you shortly.\n\nRegards,\nALPHA Finance & Investment Cell`,
-        html: `<p style="margin:0 0 14px;font-size:16px;">Hello ${escapeHtml(candidateName)},</p><p style="margin:0 0 18px;line-height:1.6;">Congratulations! You have been selected for ALPHA Recruitment 2026${department === '—' ? '.' : ` for <strong>${escapeHtml(department)}</strong>.`}</p><p style="margin:0;line-height:1.6;">Our team will share the next steps with you shortly.</p>`,
+        text: `Hello ${candidateName},\n\nCongratulations! You have been selected for ALPHA Recruitment 2026.\n\nOur team will share the next steps with you shortly.\n\nRegards,\nALPHA Finance & Investment Cell`,
+        html: `<p style="margin:0 0 14px;font-size:16px;">Hello ${escapeHtml(candidateName)},</p><p style="margin:0 0 18px;line-height:1.6;">Congratulations! You have been selected for ALPHA Recruitment 2026.</p><p style="margin:0;line-height:1.6;">Our team will share the next steps with you shortly.</p>`,
       }
     case 'rejected':
       return {

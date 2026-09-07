@@ -58,15 +58,17 @@ class RouteErrorBoundary extends Component {
 function App() {
   const location = useLocation()
   const [isIntroComplete, setIsIntroComplete] = useState(false)
+  const isLandingPage = location.pathname === '/'
+  const isAppVisible = isLandingPage || isIntroComplete
 
   return (
     <>
-      {!isIntroComplete && <IntroAnimation onComplete={() => setIsIntroComplete(true)} />}
+      {!isLandingPage && !isIntroComplete && <IntroAnimation onComplete={() => setIsIntroComplete(true)} />}
       <motion.div
-        className={isIntroComplete ? '' : 'pointer-events-none'}
-        aria-hidden={!isIntroComplete}
+        className={isAppVisible ? '' : 'pointer-events-none'}
+        aria-hidden={!isAppVisible}
         initial={false}
-        animate={{ opacity: isIntroComplete ? 1 : 0, scale: isIntroComplete ? 1 : 0.985 }}
+        animate={{ opacity: isAppVisible ? 1 : 0, scale: isAppVisible ? 1 : 0.985 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
         <RouteErrorBoundary key={location.key}>

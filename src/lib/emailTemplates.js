@@ -43,9 +43,6 @@ function details(candidate) {
     time: formatTime(slot?.slot_time),
     venue: slot?.venue || slot?.meeting_link || '—',
     type: slot?.meeting_link ? 'Online' : slot ? 'Offline' : '—',
-    department: [candidate.department_pref_1, candidate.department_pref_2, candidate.department_pref_3]
-      .filter(Boolean)
-      .join(', ') || '—',
   }
 }
 
@@ -54,7 +51,7 @@ export function getEmailSubject(template) {
 }
 
 export function buildEmailPreview(candidate, template) {
-  const { candidateName, applicationId, date, time, venue, type, department } = details(candidate)
+  const { candidateName, applicationId, date, time, venue, type } = details(candidate)
   const lines = [`Hello ${candidateName},`, '']
 
   switch (template) {
@@ -71,7 +68,7 @@ export function buildEmailPreview(candidate, template) {
       lines.push('This is a reminder about your upcoming ALPHA Recruitment 2026 interview.', '', `Date: ${date}`, `Time: ${time}`, `Venue: ${venue}`, `Interview type: ${type}`)
       break
     case 'selected':
-      lines.push(`Congratulations! You have been selected for ALPHA Recruitment 2026${department === '—' ? '.' : ` for ${department}.`}`, '', 'Our team will share the next steps with you shortly.')
+      lines.push('Congratulations! You have been selected for ALPHA Recruitment 2026.', '', 'Our team will share the next steps with you shortly.')
       break
     case 'rejected':
       lines.push('Thank you for your interest in ALPHA Recruitment 2026 and for the time you invested in the process. After careful consideration, we will not be moving forward with your application at this time.', '', 'We wish you every success in your future endeavours.')
